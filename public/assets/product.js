@@ -44,7 +44,9 @@
     PDF: t('checkout.download_pdf', {}, 'Download PDF'),
     SOURCE_CODE: t('checkout.download_source', {}, 'Download source code'),
   };
-  const downloadGatedAsset = async (kind, filename) => {
+  const downloadGatedAsset = async (kind, filename, trigger) => {
+    if (trigger) trigger.disabled = true;
+    message(t('checkout.preparing', {}, 'Menyiapkan file Anda… untuk buku yang besar ini bisa sampai satu menit, mohon tunggu.'));
     try {
       const blob = await api(`/api/v1/products/${encodeURIComponent(productId)}/digital-assets/${encodeURIComponent(kind)}/download`, {}, true);
       const url = URL.createObjectURL(blob);
@@ -53,8 +55,11 @@
       link.download = filename || kind.toLowerCase();
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      message(t('checkout.download_ready', {}, 'File siap; unduhan dimulai.'));
     } catch (error) {
       message(error.message, true);
+    } finally {
+      if (trigger) trigger.disabled = false;
     }
   };
 
@@ -218,7 +223,7 @@
           button.type = 'button';
           button.className = 'button';
           button.textContent = label;
-          button.addEventListener('click', () => downloadGatedAsset(asset.kind, asset.original_filename));
+          button.addEventListener('click', () => downloadGatedAsset(asset.kind, asset.original_filename, button));
           digitalAssetsButtons.append(button);
         });
         quantityField.classList.add('hidden');

@@ -216,6 +216,7 @@ public function listProducts(int $nodeId, array $query = []): array
         $totalAmount = (float) $order['total_amount'];
         if ($totalAmount <= 0.0) {
             $order = $this->orders->markPaid((string) $order['public_id'], 'COMPLETED', null);
+            $this->prebuildPdfs($order);
             if ($items !== null) {
                 $order['items'] = $items;
             }
@@ -242,6 +243,7 @@ public function listProducts(int $nodeId, array $query = []): array
 
         if ($gatewayCode === self::SYNCHRONOUS_GATEWAY) {
             $order = $this->orders->markPaid((string) $order['public_id'], 'COMPLETED', (string) ($payment['payment_id'] ?? ''));
+            $this->prebuildPdfs($order);
 
             return ['order' => $order, 'payment' => $payment];
         }
@@ -263,6 +265,31 @@ public function listProducts(int $nodeId, array $query = []): array
         }
 
         $this->orders->markPaid($orderPublicId, 'COMPLETED', $paymentReference);
+        $this->prebuildPdfs($order);
+    }
+
+    /**
+     * Once an order is paid, start building the buyer's watermarked PDF in
+     * the background for any DOCX-sourced book in it.
+     *
+     * @param array<string, mixed> $order
+     */
+    private function prebuildPdfs(array $order): void
+    {
+        if ($this->digitalAssets === null || empty($order['visitor_id'])) {
+            return;
+        }
+        try {
+            foreach ($this->orderItems->findByOrderId((int) $order['id']) as $item) {
+                if ($this->digitalAssets->findByProductAndKind((int) $item['product_id'], 'DOCX') !== null) {
+                    PurchasePdfDispatcher::dispatch((string) $order['public_id']);
+
+                    return;
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('[purchase-pdf] prebuild skipped: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -463,7 +490,12 @@ public function listProducts(int $nodeId, array $query = []): array
         $order = $this->orders->findByPublicId($publicId);
         if ($order === null) throw new NotFoundException('Order not found.');
         if ((int) $order['node_id'] !== $nodeId) throw new ForbiddenException('You do not own this order.');
-        return $this->orders->updateStatus($publicId, $status);
+        $updated = $this->orders->updateStatus($publicId, $status);
+        if (in_array($status, ['COMPLETED', 'CONFIRMED'], true)) {
+            $this->prebuildPdfs($updated);
+        }
+
+        return $updated;
     }
 
     /**

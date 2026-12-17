@@ -29,7 +29,10 @@
 
   const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-  const downloadBlob = async (path, filename) => {
+  const downloadBlob = async (path, filename, trigger) => {
+    if (trigger) trigger.disabled = true;
+    status.textContent = t('checkout.preparing', {}, 'Menyiapkan file Anda… untuk buku yang besar ini bisa sampai satu menit, mohon tunggu.');
+    status.className = 'status';
     try {
       const blob = await api(path, {}, true);
       const url = URL.createObjectURL(blob);
@@ -38,9 +41,13 @@
       link.download = filename || 'download';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = t('checkout.download_ready', {}, 'File siap; unduhan dimulai.');
+      status.className = 'status success';
     } catch (error) {
       status.textContent = error.message;
       status.className = 'status error';
+    } finally {
+      if (trigger) trigger.disabled = false;
     }
   };
 
@@ -116,7 +123,7 @@
           addAction(
             label,
             null,
-            () => downloadBlob(`/api/v1/products/${encodeURIComponent(snapshot.public_id)}/digital-assets/${encodeURIComponent(asset.kind)}/download`, asset.original_filename),
+            (event) => downloadBlob(`/api/v1/products/${encodeURIComponent(snapshot.public_id)}/digital-assets/${encodeURIComponent(asset.kind)}/download`, asset.original_filename, event.currentTarget),
           );
         });
       } catch (error) {

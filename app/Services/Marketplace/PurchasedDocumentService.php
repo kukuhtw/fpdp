@@ -35,6 +35,8 @@ final class PurchasedDocumentService
      */
     public function pdfFor(int $productId, int $visitorId, string $buyerEmail, string $title): array
     {
+        // A long book can take a while to convert; do not let PHP's time limit cut it off.
+        @set_time_limit(300);
         $source = $this->assets->sourceDocx($productId);
         $existing = $this->find($productId, $visitorId);
 

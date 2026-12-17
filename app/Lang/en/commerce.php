@@ -50,6 +50,8 @@ return [
     'js.checkout.transaction_id' => 'Transaction ID: :id',
     'js.thankyou.order_id' => 'Order ID: :id',
     'js.thankyou.transaction_id' => 'Transaction ID: :id',
+    'js.checkout.preparing' => 'Preparing your file… for a large book this can take up to a minute, please wait.',
+    'js.checkout.download_ready' => 'File ready; the download is starting.',
     'js.checkout.download_pdf' => 'Download PDF',
     'js.checkout.download_free_pdf' => 'Download free PDF version',
     'js.checkout.download_source' => 'Download source code',

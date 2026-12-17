@@ -50,6 +50,8 @@ return [
     'js.checkout.transaction_id' => 'ID transaksi: :id',
     'js.thankyou.order_id' => 'ID pesanan: :id',
     'js.thankyou.transaction_id' => 'ID transaksi: :id',
+    'js.checkout.preparing' => 'Menyiapkan file Anda… untuk buku yang besar ini bisa sampai satu menit, mohon tunggu.',
+    'js.checkout.download_ready' => 'File siap; unduhan dimulai.',
     'js.checkout.download_pdf' => 'Download PDF',
     'js.checkout.download_free_pdf' => 'Unduh PDF versi gratis',
     'js.checkout.download_source' => 'Download source code',
