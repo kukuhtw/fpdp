@@ -18,6 +18,42 @@ class DocxToPdfConverter
     {
     }
 
+    /**
+     * Whether the converter can run on this server (for the owner dashboard).
+     *
+     * @return array{available: bool, detail: string}
+     */
+    public function status(): array
+    {
+        $binary = $this->binary ?? (string) Config::get('LIBREOFFICE_BIN', 'soffice');
+        if (!function_exists('proc_open')) {
+            return ['available' => false, 'detail' => 'PHP proc_open is disabled on this server.'];
+        }
+        $process = @proc_open([$binary, '--version'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        if (!is_resource($process)) {
+            return ['available' => false, 'detail' => "LibreOffice ({$binary}) was not found. Rebuild the image with libreoffice-writer installed."];
+        }
+        $deadline = time() + 20;
+        $output = '';
+        while (true) {
+            $output .= (string) stream_get_contents($pipes[1]);
+            if (!proc_get_status($process)['running'] || time() >= $deadline) {
+                break;
+            }
+            usleep(100000);
+        }
+        $running = proc_get_status($process)['running'];
+        if ($running) {
+            proc_terminate($process, 9);
+        }
+        $code = proc_close($process);
+        $output = trim($output);
+
+        return $output !== '' && !$running && $code === 0
+            ? ['available' => true, 'detail' => $output]
+            : ['available' => false, 'detail' => "LibreOffice ({$binary}) did not start (exit {$code})."];
+    }
+
     public function convert(string $docxBytes): string
     {
         $binary = $this->binary ?? (string) Config::get('LIBREOFFICE_BIN', 'soffice');

@@ -162,5 +162,22 @@ $assets->upload(1, 'p-1', ['kind' => 'DOCX', 'content_base64' => base64_encode(m
 $service->pdfFor(1, 7, 'budi@example.test', 'Buku Saya');
 pd_assert($converter->calls === 3, 'A replaced DOCX should regenerate the buyer copy');
 
+// A broken converter surfaces as a plain 503 for the buyer, not a raw error.
+final class BrokenConverter extends DocxToPdfConverter
+{
+    public function convert(string $docxBytes): string
+    {
+        throw new RuntimeException('soffice missing at /secret/path');
+    }
+}
+$broken = new PurchasedDocumentService($db, $assets, $stamper, new BrokenConverter(), $dir . '-purchases2');
+$unavailable = null;
+try {
+    $broken->pdfFor(1, 99, 'x@example.test', 'Buku Saya');
+} catch (\App\Core\Exceptions\ServiceUnavailableException $e) {
+    $unavailable = $e->getMessage();
+}
+pd_assert($unavailable !== null && !str_contains($unavailable, '/secret/path'), 'A conversion failure should be a 503 that does not leak server details');
+
 unlink($envPath);
 fwrite(STDOUT, "Purchased document test passed\n");

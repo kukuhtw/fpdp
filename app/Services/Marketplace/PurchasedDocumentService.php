@@ -46,7 +46,15 @@ final class PurchasedDocumentService
         }
 
         $text = str_replace('{email}', $buyerEmail, (string) Config::get('PURCHASE_WATERMARK_TEXT', 'Buku ini dibeli oleh {email}'));
-        $pdf = $this->converter->convert($this->stamper->stamp($source['content'], $text));
+        try {
+            $pdf = $this->converter->convert($this->stamper->stamp($source['content'], $text));
+        } catch (\Throwable $e) {
+            // The detail goes to the server log; the buyer gets a plain message.
+            error_log('[purchased-document] PDF build failed for product ' . $productId . ': ' . $e->getMessage());
+            throw new \App\Core\Exceptions\ServiceUnavailableException(
+                'PDF berwatermark belum bisa dibuat saat ini (konverter dokumen di server bermasalah). Pembayaran Anda aman; hubungi penjual atau coba lagi nanti.',
+            );
+        }
 
         if (!is_dir($this->storageDirectory) && !mkdir($this->storageDirectory, 0770, true) && !is_dir($this->storageDirectory)) {
             throw new RuntimeException("Unable to create purchased-document storage directory: {$this->storageDirectory}");
@@ -74,6 +82,14 @@ final class PurchasedDocumentService
         ]);
 
         return $this->result($pdf, $title);
+    }
+
+    /**
+     * @return array{available: bool, detail: string}
+     */
+    public function converterStatus(): array
+    {
+        return $this->converter->status();
     }
 
     /**

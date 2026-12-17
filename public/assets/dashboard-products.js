@@ -196,6 +196,20 @@
       digitalAssetProgress.classList.add('hidden');
     }
   };
+  const converterStatus = document.querySelector('#converter-status');
+  let converterLoaded = false;
+  const loadConverterStatus = async () => {
+    if (converterLoaded) return;
+    try {
+      const result = (await api('/api/v1/me/document-converter')).data;
+      converterStatus.textContent = result.available
+        ? `Konverter DOCX ke PDF: siap (${result.detail}).`
+        : `PERINGATAN: konverter DOCX ke PDF belum siap di server — pembeli belum bisa mengunduh PDF. ${result.detail}`;
+      converterStatus.style.color = result.available ? '' : '#b00020';
+      converterLoaded = true;
+    } catch (_) { /* owner not signed in yet */ }
+  };
+  loadConverterStatus();
   const digitalDocxInput = document.querySelector('#digital-docx-input');
   const digitalDocxUploadButton = document.querySelector('#digital-docx-upload-button');
   const digitalFreePdfInput = document.querySelector('#digital-free-pdf-input');
@@ -213,6 +227,7 @@
     digitalUrlField.classList.toggle('hidden', !isDigital);
     digitalAssetsField.classList.toggle('hidden', !isDigital);
     if (!isDigital) return;
+    loadConverterStatus();
     const hasPublicId = !!form.elements.public_id.value;
     digitalAssetsHint.classList.toggle('hidden', hasPublicId);
     digitalAssetsUploaders.classList.toggle('hidden', !hasPublicId);

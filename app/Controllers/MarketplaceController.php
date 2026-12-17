@@ -409,6 +409,19 @@ final class MarketplaceController
         return Response::binary($file['content'], $file['content_type'], $file['filename']);
     }
 
+    /**
+     * GET /api/v1/me/document-converter
+     *
+     * Owner-only: can this server turn a DOCX into the watermarked PDF
+     * buyers receive? (Needs LibreOffice in the image.)
+     */
+    public function documentConverterStatus(Request $request): Response
+    {
+        $this->auth->authenticate($request->bearerToken());
+
+        return JsonEnvelope::success($this->requirePurchasedDocuments()->converterStatus());
+    }
+
     private function requirePurchasedDocuments(): PurchasedDocumentService
     {
         if ($this->purchasedDocuments === null) {

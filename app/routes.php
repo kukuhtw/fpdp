@@ -1098,6 +1098,10 @@ $router->get('/api/v1/products/{productId}/free-pdf', function (Request $request
     return $buildMarketplaceController()->downloadFreePdf($request, $params);
 });
 
+$router->get('/api/v1/me/document-converter', function (Request $request, array $params) use ($buildMarketplaceController): Response {
+    return $buildMarketplaceController()->documentConverterStatus($request);
+});
+
 $router->get('/api/v1/me/products/{productId}/digital-assets', function (Request $request, array $params) use ($buildMarketplaceController): Response {
     return $buildMarketplaceController()->listDigitalAssets($request, $params);
 });
