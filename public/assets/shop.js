@@ -20,6 +20,24 @@
     return `${currency} ${amount.toLocaleString(numberLocale)}`;
   };
 
+
+  const checkoutBadge = (checkout) => {
+    if (!checkout) return null;
+    const wrap = document.createElement('p');
+    wrap.className = 'muted';
+    const badge = document.createElement('span');
+    badge.className = 'status-badge';
+    badge.textContent = checkout.purchasable
+      ? t('shop.available', {}, 'Bisa dibeli')
+      : t('shop.unavailable', {}, 'Belum bisa dibeli');
+    wrap.append(badge);
+    const detail = checkout.purchasable
+      ? (checkout.gateway ? t('shop.pay_via', { gateway: checkout.gateway }, `Pembayaran via ${checkout.gateway}`) : '')
+      : t(`shop.reason_${checkout.reason}`, {}, checkout.reason === 'free_pdf_required' ? 'PDF versi gratis belum diunggah' : 'Metode pembayaran belum diaktifkan');
+    if (detail) wrap.append(` ${detail}`);
+    return wrap;
+  };
+
   const productCard = (product) => {
     const card = document.createElement('article');
     card.className = 'product-card';
@@ -51,6 +69,8 @@
     price.textContent = formatPrice(product.price, product.currency);
 
     card.append(title, desc, price);
+    const info = checkoutBadge(product.checkout);
+    if (info) card.append(info);
     return card;
   };
 

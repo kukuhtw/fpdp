@@ -285,6 +285,32 @@ public function listProducts(int $nodeId, array $query = []): array
     }
 
     /**
+     * What the storefront tells visitors about buying a product: whether it
+     * can be bought now, through which gateway, and if not, why. Names only —
+     * never credentials.
+     *
+     * @param array<string, mixed> $product
+     * @return array{purchasable: bool, gateway: string|null, reason: string|null}
+     */
+    public function checkoutInfo(array $product): array
+    {
+        $labels = ['PAYWUZ' => 'Paywuz', 'MIDTRANS' => 'Midtrans', 'PAYPAL' => 'PayPal', 'DUMMY' => 'Demo', 'IPAYMU' => 'iPaymu', 'MANUAL-TRANSFER' => 'Transfer manual'];
+        $code = strtoupper((string) ($this->getNodes()->getActiveGateway((int) $product['node_id']) ?? ''));
+        $gateway = $code !== '' ? ($labels[$code] ?? ucfirst(strtolower($code))) : null;
+        $free = (float) ($product['price'] ?? 0) <= 0.0;
+
+        $reason = null;
+        if ($this->digitalAssets !== null && $this->digitalAssets->findByProductAndKind((int) $product['id'], 'DOCX') !== null
+            && $this->digitalAssets->findByProductAndKind((int) $product['id'], 'PDF_FREE') === null) {
+            $reason = 'free_pdf_required';
+        } elseif (!$free && $gateway === null) {
+            $reason = 'no_gateway';
+        }
+
+        return ['purchasable' => $reason === null, 'gateway' => $free ? null : $gateway, 'reason' => $reason];
+    }
+
+    /**
      * The gateway to charge for this node's checkout: whichever one the
      * owner activated under Settings > Payments. No
      * silent default, since

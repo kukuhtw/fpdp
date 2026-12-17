@@ -66,6 +66,7 @@ final class MarketplaceController
         }
 
         $public = $this->marketplace->getPublicProduct($params['productId']);
+        $public['checkout'] = $this->marketplace->checkoutInfo($public);
         $public['has_free_pdf'] = $this->productAssets !== null && $this->productAssets->hasKind((int) $public['id'], 'PDF_FREE');
 
         return JsonEnvelope::success($public);
@@ -105,6 +106,7 @@ final class MarketplaceController
         unset($query['mine']);
 
         $result = $this->marketplace->listProducts((int) $profile['node_id'], $query);
+        $result['items'] = array_map(fn (array $item): array => $item + ['checkout' => $this->marketplace->checkoutInfo($item)], $result['items']);
         return JsonEnvelope::collection($result['items'], $result['next_cursor'], $result['has_more']);
     }
 

@@ -86,6 +86,24 @@
     SERVICE: t('checkout.type_service', {}, 'Jasa'),
   };
 
+
+  const checkoutBadge = (checkout) => {
+    if (!checkout) return null;
+    const wrap = document.createElement('p');
+    wrap.className = 'muted';
+    const badge = document.createElement('span');
+    badge.className = 'status-badge';
+    badge.textContent = checkout.purchasable
+      ? t('shop.available', {}, 'Bisa dibeli')
+      : t('shop.unavailable', {}, 'Belum bisa dibeli');
+    wrap.append(badge);
+    const detail = checkout.purchasable
+      ? (checkout.gateway ? t('shop.pay_via', { gateway: checkout.gateway }, `Pembayaran via ${checkout.gateway}`) : '')
+      : t(`shop.reason_${checkout.reason}`, {}, checkout.reason === 'free_pdf_required' ? 'PDF versi gratis belum diunggah' : 'Metode pembayaran belum diaktifkan');
+    if (detail) wrap.append(` ${detail}`);
+    return wrap;
+  };
+
   const renderDetails = () => {
     details.innerHTML = '';
     const photoUrl = product.media && product.media[0] && product.media[0].url;
@@ -101,6 +119,8 @@
     const price = document.createElement('p');
     price.innerHTML = `<strong>${formatPrice(product.price, product.currency)}</strong> · ${typeLabel[product.product_type] || product.product_type}`;
     details.append(title, price);
+    const info = checkoutBadge(product.checkout);
+    if (info) details.append(info);
     if (product.description) {
       const desc = document.createElement('p');
       desc.textContent = product.description;
@@ -192,6 +212,7 @@
     shippingAddressField.classList.toggle('hidden', !isPhysical);
     orderNotesField.classList.remove('hidden');
     buyButton.classList.remove('hidden');
+    buyButton.disabled = product.checkout ? !product.checkout.purchasable : false;
   };
 
   const load = async () => {

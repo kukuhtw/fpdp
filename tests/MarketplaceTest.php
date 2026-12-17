@@ -19,7 +19,7 @@ Database::reset();
 $conn = Database::connection();
 
 foreach ([
-    'CREATE TABLE nodes (id INTEGER PRIMARY KEY AUTOINCREMENT, public_id TEXT UNIQUE, domain TEXT UNIQUE, name TEXT, default_locale TEXT, timezone TEXT, status TEXT DEFAULT "ACTIVE", created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)',
+    'CREATE TABLE nodes (id INTEGER PRIMARY KEY AUTOINCREMENT, public_id TEXT UNIQUE, domain TEXT UNIQUE, name TEXT, default_locale TEXT, timezone TEXT, status TEXT DEFAULT "ACTIVE", active_gateway TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)',
     'CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, public_id TEXT UNIQUE, node_id INTEGER, email TEXT UNIQUE, password_hash TEXT, role TEXT DEFAULT "OWNER", status TEXT DEFAULT "ACTIVE", created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)',
     'CREATE TABLE profiles (id INTEGER PRIMARY KEY AUTOINCREMENT, public_id TEXT UNIQUE, user_id INTEGER UNIQUE, handle TEXT UNIQUE, display_name TEXT, bio TEXT, avatar_url TEXT, visibility TEXT DEFAULT "PUBLIC", links TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)',
     'CREATE TABLE auth_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, token_hash TEXT UNIQUE, token_type TEXT DEFAULT "ACCESS", scopes TEXT, expires_at TIMESTAMP, revoked_at TIMESTAMP, public_id TEXT UNIQUE, user_agent TEXT, ip_hint TEXT, last_used_at TIMESTAMP, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)',
@@ -52,6 +52,10 @@ $pid = $p['b']['data']['public_id'];
 $pg = $d('GET', "/api/v1/products/{$pid}");
 mp_assert($pg['s'] === 200, 'Get product failed');
 mp_assert($pg['b']['data']['price'] == 150000, 'Product price mismatch');
+mp_assert($pg['b']['data']['checkout']['purchasable'] === false && $pg['b']['data']['checkout']['reason'] === 'no_gateway', 'A paid product with no active gateway should report it cannot be bought yet');
+$conn->exec("UPDATE nodes SET active_gateway = 'PAYWUZ'");
+$pg = $d('GET', "/api/v1/products/{$pid}");
+mp_assert($pg['b']['data']['checkout']['purchasable'] === true && $pg['b']['data']['checkout']['gateway'] === 'Paywuz', 'With Paywuz active the product should be buyable via Paywuz');
 
 // Update product
 $pu = $d('PATCH', "/api/v1/products/{$pid}", ['price' => 175000], $t);
