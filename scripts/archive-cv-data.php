@@ -119,7 +119,7 @@ $verifyArchive = static function (string $path) use ($fail): array {
         } catch (Throwable $e) {
             $reason = ' (' . $e->getMessage() . ')';
         }
-        $detail = $raw === false ? 'manifest.json unreadable' : 'manifest.json is not a CV manifest';
+        $detail = $raw === false ? 'manifest.json unreadable' : 'manifest.json is not a CV manifest: ' . json_encode(substr((string) $raw, 0, 160)) . ' json_error=' . json_last_error_msg();
         $fail("Not a CV archive, or it cannot be read: {$path} [{$detail}; size " . (int) @filesize($path) . "; zlib " . (extension_loaded('zlib') ? 'yes' : 'no') . "]{$reason}");
     }
     foreach ($manifest['tables'] as $base_ => $info) {
