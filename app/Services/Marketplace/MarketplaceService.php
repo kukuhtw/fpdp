@@ -414,7 +414,28 @@ public function listProducts(int $nodeId, array $query = []): array
         );
         if (!$allowed) throw new NotFoundException('Order not found.');
         $order['items'] = $this->orderItems->findByOrderId((int) $order['id']);
+        $order['transaction_id'] = $this->transactionIdFor($order);
         return $order;
+    }
+
+    /**
+     * The payment's own id (what a gateway webhook refers to as order_id):
+     * recorded on the order once paid, otherwise that of its latest payment.
+     *
+     * @param array<string, mixed> $order
+     */
+    private function transactionIdFor(array $order): ?string
+    {
+        if (!empty($order['payment_reference'])) {
+            return (string) $order['payment_reference'];
+        }
+        try {
+            $payment = (new PaymentRepository(\App\Core\Database::connection()))->findLatestByOrderIdPrefix('MKT-' . (int) $order['id'] . '-');
+        } catch (\PDOException) {
+            return null;
+        }
+
+        return $payment === null ? null : (string) $payment['order_id'];
     }
 
     public function listOrders(int $nodeId, array $query = []): array
@@ -430,7 +451,7 @@ public function listProducts(int $nodeId, array $query = []): array
         $rows = $this->orders->listByNodeId($nodeId, $limit, $beforeId, $status);
         $hasMore = count($rows) > $limit;
         if ($hasMore) array_pop($rows);
-        foreach ($rows as &$row) { $row['items'] = $this->orderItems->findByOrderId((int) $row['id']); }
+        foreach ($rows as &$row) { $row['items'] = $this->orderItems->findByOrderId((int) $row['id']); $row['transaction_id'] = $this->transactionIdFor($row); }
         unset($row);
         $last = $rows === [] ? null : $rows[array_key_last($rows)];
         return ['items' => $rows, 'next_cursor' => $hasMore && $last !== null ? rtrim(strtr(base64_encode((string) $last['id']), '+/', '-_'), '=') : null, 'has_more' => $hasMore];

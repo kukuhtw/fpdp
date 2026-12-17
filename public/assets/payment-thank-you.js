@@ -60,13 +60,18 @@
     SOURCE_CODE: t('checkout.download_source', {}, 'Download source code'),
   };
 
+  const orderIdText = (order) => {
+    const orderRef = t('thankyou.order_id', { id: order.public_id }, `ID pesanan: ${order.public_id}`);
+    const txRef = order.transaction_id ? ` · ${t('thankyou.transaction_id', { id: order.transaction_id }, `ID transaksi: ${order.transaction_id}`)}` : '';
+    return orderRef + txRef;
+  };
+
   const renderOrderDetails = async (order, handle) => {
     details.replaceChildren();
     const idLine = document.createElement('p');
     idLine.className = 'muted';
     const orderRef = t('thankyou.order_id', { id: order.public_id }, `ID pesanan: ${order.public_id}`);
-    const txRef = order.payment_reference ? ` · ${t('thankyou.transaction_id', { id: order.payment_reference }, `ID transaksi: ${order.payment_reference}`)}` : '';
-    idLine.textContent = orderRef + txRef;
+    idLine.textContent = orderIdText(order);
     details.append(idLine);
     const list = document.createElement('ul');
     list.className = 'content-list';
@@ -150,6 +155,12 @@
     }
     heading.textContent = t('thankyou.waiting', {}, 'Menunggu konfirmasi pembayaran…');
     message.textContent = t('thankyou.order_pending', {}, 'Status saat ini: PENDING. Halaman ini akan otomatis diperbarui begitu pembayaran dikonfirmasi.');
+    // Show which order this page follows (each press of Buy creates a new order).
+    details.replaceChildren();
+    const idLine = document.createElement('p');
+    idLine.className = 'muted';
+    idLine.textContent = orderIdText(order);
+    details.append(idLine);
     return false;
   };
 
