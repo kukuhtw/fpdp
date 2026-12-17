@@ -91,6 +91,19 @@ final class View
      * dashboard included, without ever handing dashboard/auth pages'
      * markup to theme code.
      */
+    /**
+     * URL of a file under public/assets with its modification time as a
+     * version, so browsers fetch a changed script at once instead of reusing
+     * a cached copy (the web server sends no Cache-Control for assets).
+     */
+    public static function assetUrl(string $file): string
+    {
+        $path = dirname(__DIR__, 2) . '/public/assets/' . $file;
+        $version = is_file($path) ? (int) filemtime($path) : 0;
+
+        return '/assets/' . $file . ($version > 0 ? '?v=' . $version : '');
+    }
+
     public static function themeStylesheetTag(): string
     {
         static $cached = null;

@@ -11,6 +11,6 @@
     <button id="load-more" class="secondary hidden" type="button"><?= \App\Core\View::te('shop.load_more') ?></button>
   </section>
 </main>
-<script src="/assets/shop.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('shop.js') ?>" defer></script>
 <script src="/assets/topnav-auth.js" defer></script>
 </body></html>
