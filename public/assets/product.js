@@ -32,7 +32,11 @@
     if (options.body) headers['Content-Type'] = 'application/json';
     const response = await fetch(path, { ...options, headers });
     if (binary) {
-      if (!response.ok) throw new Error(t('common.request_failed', { status: response.status }, `Request failed (${response.status})`));
+      if (!response.ok) {
+        // A failed file download still carries a JSON error with the reason.
+        const failure = await response.json().catch(() => null);
+        throw new Error(failure?.error?.message || t('common.request_failed', { status: response.status }, `Request failed (${response.status})`));
+      }
       return response.blob();
     }
     const payload = response.status === 204 ? null : await response.json();

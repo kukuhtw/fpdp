@@ -53,8 +53,15 @@ final class PurchasedDocumentService
         } catch (\Throwable $e) {
             // The detail goes to the server log; the buyer gets a plain message.
             error_log('[purchased-document] PDF build failed for product ' . $productId . ': ' . $e->getMessage());
+            $raw = $e->getMessage();
+            $reason = match (true) {
+                str_contains($raw, 'Unable to start'), str_contains($raw, '(exit 127)') => 'LibreOffice belum terpasang di server',
+                str_contains($raw, 'timed out') => 'waktu konversi habis',
+                str_contains($raw, 'zip extension') => 'ekstensi zip PHP belum aktif di server',
+                default => 'proses konversi gagal',
+            };
             throw new \App\Core\Exceptions\ServiceUnavailableException(
-                'PDF berwatermark belum bisa dibuat saat ini (konverter dokumen di server bermasalah). Pembayaran Anda aman; hubungi penjual atau coba lagi nanti.',
+                "PDF berwatermark belum bisa dibuat ({$reason}). Pembayaran Anda aman; hubungi penjual atau coba lagi nanti.",
             );
         }
 

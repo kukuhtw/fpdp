@@ -177,6 +177,7 @@ try {
 } catch (\App\Core\Exceptions\ServiceUnavailableException $e) {
     $unavailable = $e->getMessage();
 }
+pd_assert($unavailable !== null && str_contains($unavailable, 'proses konversi gagal'), 'The buyer message should name a plain reason');
 pd_assert($unavailable !== null && !str_contains($unavailable, '/secret/path'), 'A conversion failure should be a 503 that does not leak server details');
 
 unlink($envPath);

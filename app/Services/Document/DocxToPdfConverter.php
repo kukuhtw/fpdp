@@ -74,7 +74,14 @@ class DocxToPdfConverter
                 '--outdir', $work,
                 $input,
             ];
-            $process = @proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $work);
+            // A web-server user often has no writable HOME; LibreOffice needs one.
+            $environment = [
+                'HOME' => $work,
+                'PATH' => (string) (getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin'),
+                'LANG' => 'C.UTF-8',
+                'TMPDIR' => $work,
+            ];
+            $process = @proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $work, $environment);
             if (!is_resource($process)) {
                 throw new RuntimeException("Unable to start the DOCX converter ({$binary}). Is LibreOffice installed?");
             }
@@ -83,11 +90,13 @@ class DocxToPdfConverter
 
             $deadline = time() + $this->timeoutSeconds;
             $stderr = '';
+            $exitCode = -1;
             while (true) {
                 $stderr .= (string) stream_get_contents($pipes[2]);
                 stream_get_contents($pipes[1]);
                 $status = proc_get_status($process);
                 if (!$status['running']) {
+                    $exitCode = (int) $status['exitcode'];
                     break;
                 }
                 if (time() >= $deadline) {
@@ -102,7 +111,7 @@ class DocxToPdfConverter
             $output = $work . DIRECTORY_SEPARATOR . 'document.pdf';
             $pdf = is_file($output) ? file_get_contents($output) : false;
             if ($pdf === false || !str_starts_with($pdf, '%PDF')) {
-                throw new RuntimeException('DOCX conversion failed: ' . trim(substr($stderr, 0, 300)));
+                throw new RuntimeException("DOCX conversion failed (exit {$exitCode}): " . trim(substr($stderr, 0, 300)));
             }
 
             return $pdf;
