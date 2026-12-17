@@ -60,5 +60,5 @@
     </section>
   </section>
 </main>
-<script src="/assets/dashboard-backups.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-backups.js') ?>" defer></script>
 </body></html>

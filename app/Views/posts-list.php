@@ -35,6 +35,6 @@
         <button id="load-more" class="button secondary hidden">Load more</button>
     </section>
 </main>
-<script src="/assets/posts-list.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('posts-list.js') ?>" defer></script>
 </body>
 </html>

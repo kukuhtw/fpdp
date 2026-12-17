@@ -152,10 +152,10 @@
         </section>
     </section>
 </main>
-<script src="/assets/dashboard-settings.js" defer></script>
-<script src="/assets/dashboard-security.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-settings.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-security.js') ?>" defer></script>
 <script src="/assets/vendor/qrcode-generator-2.0.4.js" defer></script>
-<script src="/assets/dashboard-2fa.js" defer></script>
-<script src="/assets/dashboard-language.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-2fa.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-language.js') ?>" defer></script>
 </body>
 </html>

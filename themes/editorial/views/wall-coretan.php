@@ -20,5 +20,5 @@
     <button id="load-more" class="secondary hidden" type="button"><?= \App\Core\View::te('coretan.load_more') ?></button>
   </section>
 </main>
-<script src="/assets/wall-coretan.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('wall-coretan.js') ?>" defer></script>
 </body></html>

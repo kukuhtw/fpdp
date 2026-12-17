@@ -79,5 +79,5 @@
     </div>
   </section>
 </main>
-<script src="/assets/dashboard-analytics.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-analytics.js') ?>" defer></script>
 </body></html>

@@ -105,6 +105,6 @@
         <div id="saved-post" class="saved-post hidden"></div>
     </section>
 </main>
-<script src="/assets/post-editor.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('post-editor.js') ?>" defer></script>
 </body>
 </html>

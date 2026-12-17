@@ -42,6 +42,6 @@
     </section>
     <p id="integration-status" class="status" role="status" aria-live="polite"></p>
 </main>
-<script src="/assets/dashboard-integrations.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-integrations.js') ?>" defer></script>
 </body>
 </html>

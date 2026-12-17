@@ -42,7 +42,7 @@
     <?php foreach ($posts as $post): \App\Core\View::partial('post-card', ['post' => $post]); endforeach; ?>
   </section>
 </main>
-<script src="/assets/topnav-auth.js" defer></script>
-<script src="/assets/lightbox.js" defer></script>
-<script src="/assets/chatbot-widget.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('topnav-auth.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('lightbox.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('chatbot-widget.js') ?>" defer></script>
 </body></html>

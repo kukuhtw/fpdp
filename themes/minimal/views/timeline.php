@@ -16,7 +16,7 @@
     </section>
     <?php if ($nextCursor !== null): ?><a class="button secondary" href="/timeline?cursor=<?= rawurlencode($nextCursor) ?>"><?= \App\Core\View::te('timeline.older') ?></a><?php endif; ?>
 </main>
-<script src="/assets/topnav-auth.js" defer></script>
-<script src="/assets/lightbox.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('topnav-auth.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('lightbox.js') ?>" defer></script>
 </body>
 </html>

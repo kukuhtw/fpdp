@@ -55,6 +55,6 @@
 
     <p id="dashboard-status" class="status" role="status" aria-live="polite"></p>
 </main>
-<script src="/assets/dashboard-overview.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-overview.js') ?>" defer></script>
 </body>
 </html>

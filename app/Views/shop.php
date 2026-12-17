@@ -14,5 +14,5 @@
   </section>
 </main>
 <script src="<?= \App\Core\View::assetUrl('shop.js') ?>" defer></script>
-<script src="/assets/topnav-auth.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('topnav-auth.js') ?>" defer></script>
 </body></html>

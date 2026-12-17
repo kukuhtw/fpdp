@@ -30,5 +30,5 @@
     </section>
   </section>
 </main>
-<script src="/assets/dashboard-payments.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-payments.js') ?>" defer></script>
 </body></html>

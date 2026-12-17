@@ -21,6 +21,6 @@
   </section>
 </main>
 <script src="<?= \App\Core\View::assetUrl('product.js') ?>" defer></script>
-<script src="/assets/topnav-auth.js" defer></script>
-<script src="/assets/lightbox.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('topnav-auth.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('lightbox.js') ?>" defer></script>
 </body></html>

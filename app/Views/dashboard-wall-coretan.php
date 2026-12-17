@@ -17,5 +17,5 @@
     <button id="load-more" class="secondary hidden" type="button">Muat lebih banyak</button>
   </section>
 </main>
-<script src="/assets/dashboard-wall-coretan.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-wall-coretan.js') ?>" defer></script>
 </body></html>

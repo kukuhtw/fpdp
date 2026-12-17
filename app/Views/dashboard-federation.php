@@ -89,6 +89,6 @@
     </section>
   </section>
 </main>
-<script src="/assets/dashboard-federation.js" defer></script>
-<script src="/assets/dashboard-federation-discovery.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-federation.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-federation-discovery.js') ?>" defer></script>
 </body></html>

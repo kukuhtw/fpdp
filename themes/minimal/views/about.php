@@ -11,6 +11,6 @@
 <main class="shell">
   <?php \App\Core\View::partial('about-content'); ?>
 </main>
-<script src="/assets/topnav-auth.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('topnav-auth.js') ?>" defer></script>
 </body>
 </html>

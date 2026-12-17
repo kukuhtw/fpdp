@@ -12,6 +12,6 @@
     <p id="payment-status" class="status" role="status" aria-live="polite"></p>
   </section>
 </main>
-<script src="/assets/payment-thank-you.js" defer></script>
-<script src="/assets/topnav-auth.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('payment-thank-you.js') ?>" defer></script>
+<script src="<?= \App\Core\View::assetUrl('topnav-auth.js') ?>" defer></script>
 </body></html>

@@ -46,5 +46,5 @@
     </form>
   </dialog>
 </main>
-<script src="/assets/dashboard-purchases.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-purchases.js') ?>" defer></script>
 </body></html>

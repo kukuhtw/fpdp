@@ -39,5 +39,5 @@
     </section>
   </section>
 </main>
-<script src="/assets/dashboard-themes.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-themes.js') ?>" defer></script>
 </body></html>

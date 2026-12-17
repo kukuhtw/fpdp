@@ -81,5 +81,5 @@
     </div>
   </article>
 </template>
-<script src="/assets/dashboard-rag.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-rag.js') ?>" defer></script>
 </body></html>

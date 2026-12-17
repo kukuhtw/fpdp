@@ -27,5 +27,5 @@
     <button id="load-more" class="secondary hidden" type="button">Muat lebih banyak</button>
   </section>
 </main>
-<script src="/assets/dashboard-orders.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-orders.js') ?>" defer></script>
 </body></html>

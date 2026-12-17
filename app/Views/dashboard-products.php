@@ -80,5 +80,5 @@
     </section>
   </section>
 </main>
-<script src="/assets/dashboard-products.js" defer></script>
+<script src="<?= \App\Core\View::assetUrl('dashboard-products.js') ?>" defer></script>
 </body></html>
