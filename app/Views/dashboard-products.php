@@ -52,7 +52,7 @@
               <input id="digital-free-pdf-input" type="file" accept="application/pdf" data-max-bytes="<?= (int) ($productAssetMaxFileSizeBytes ?? 20971520) ?>">
               <button id="digital-free-pdf-upload-button" class="secondary" type="button" disabled>Upload PDF gratis</button>
             </div></label>
-            <label>Upload PDF class="field-row">
+            <label>Upload PDF (siap jual, tanpa watermark)<div class="field-row">
               <input id="digital-pdf-input" type="file" accept="application/pdf" data-max-bytes="<?= (int) ($productAssetMaxFileSizeBytes ?? 20971520) ?>">
               <button id="digital-pdf-upload-button" class="secondary" type="button" disabled>Upload PDF</button>
             </div></label>
