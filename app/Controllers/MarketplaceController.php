@@ -13,6 +13,7 @@ use App\Services\Auth\AuthService;
 use App\Services\Federation\FederationService;
 use App\Services\Marketplace\MarketplaceService;
 use App\Services\Marketplace\ProductDigitalAssetService;
+use App\Services\Marketplace\PurchasedDocumentService;
 use App\Services\Profile\ProfileService;
 use App\Services\Visitor\VisitorAuthService;
 
@@ -29,6 +30,7 @@ final class MarketplaceController
         private readonly ?VisitorAuthService $visitorAuth = null,
         private readonly ?ProductDigitalAssetService $productAssets = null,
         private readonly ?FederationService $federation = null,
+        private readonly ?PurchasedDocumentService $purchasedDocuments = null,
     ) {
     }
 
@@ -63,7 +65,26 @@ final class MarketplaceController
             }
         }
 
-        return JsonEnvelope::success($this->marketplace->getPublicProduct($params['productId']));
+        $public = $this->marketplace->getPublicProduct($params['productId']);
+        $public['has_free_pdf'] = $this->productAssets !== null && $this->productAssets->hasKind((int) $public['id'], 'PDF_FREE');
+
+        return JsonEnvelope::success($public);
+    }
+
+    /**
+     * GET /api/v1/products/{productId}/free-pdf
+     *
+     * The free sample PDF of a book: public, but only for products the shop
+     * shows. The paid PDF and the DOCX source are never reachable here.
+     *
+     * @param array<string, string> $params
+     */
+    public function downloadFreePdf(Request $request, array $params): Response
+    {
+        $product = $this->marketplace->getPublicProduct($params['productId']);
+        $file = $this->requireProductAssets()->readForDownload((int) $product['id'], 'PDF_FREE');
+
+        return Response::binary($file['content'], $file['content_type'], $file['filename']);
     }
 
     /**
@@ -246,6 +267,11 @@ final class MarketplaceController
         $expires = (string) (time() + self::DOWNLOAD_LINK_TTL);
         $assets = array_map(function (array $asset) use ($product, $visitor, $expires): array {
             $kind = strtoupper((string) $asset['kind']);
+            if (!empty($asset['personalized'])) {
+                // Watermarked per buyer: only ever served to the signed-in
+                // buyer (bearer token), never through a shareable link.
+                return $asset;
+            }
 
             return $asset + ['download_url' => sprintf(
                 '/api/v1/products/%s/digital-assets/%s/file?visitor=%d&expires=%s&token=%s',
@@ -255,7 +281,7 @@ final class MarketplaceController
                 $expires,
                 self::downloadToken((string) $product['public_id'], $kind, (int) $visitor['id'], $expires),
             ), 'download_expires_at' => gmdate('c', (int) $expires)];
-        }, $this->productAssets?->listForProduct((int) $product['id']) ?? []);
+        }, $this->productAssets?->listForBuyer((int) $product['id'], (string) $product['title']) ?? []);
 
         return JsonEnvelope::success([
             'product_id' => $product['public_id'],
@@ -293,6 +319,9 @@ final class MarketplaceController
             throw new \App\Core\Exceptions\ValidationException([['field' => 'product_type', 'reason' => 'not_a_digital_product']]);
         }
         $this->marketplace->verifyDigitalPurchase((int) $visitorId, (int) $product['id']);
+        if ($this->requireProductAssets()->hasKind((int) $product['id'], 'DOCX') && $kind === 'PDF') {
+            throw new \App\Core\Exceptions\ForbiddenException('This file is personalised; download it while signed in.');
+        }
 
         $file = $this->requireProductAssets()->readForDownload((int) $product['id'], $kind);
 
@@ -368,9 +397,23 @@ final class MarketplaceController
 
         $this->marketplace->verifyDigitalPurchase((int) $visitor['id'], (int) $product['id']);
 
-        $file = $this->requireProductAssets()->readForDownload((int) $product['id'], (string) ($params['kind'] ?? ''));
+        $kind = strtoupper((string) ($params['kind'] ?? ''));
+        if ($kind === 'PDF' && $this->requireProductAssets()->hasKind((int) $product['id'], 'DOCX')) {
+            $file = $this->requirePurchasedDocuments()->pdfFor((int) $product['id'], (int) $visitor['id'], (string) $visitor['email'], (string) $product['title']);
+        } else {
+            $file = $this->requireProductAssets()->readForDownload((int) $product['id'], $kind);
+        }
 
         return Response::binary($file['content'], $file['content_type'], $file['filename']);
+    }
+
+    private function requirePurchasedDocuments(): PurchasedDocumentService
+    {
+        if ($this->purchasedDocuments === null) {
+            throw new \RuntimeException('MarketplaceController was not wired with a PurchasedDocumentService.');
+        }
+
+        return $this->purchasedDocuments;
     }
 
     private function requireProductAssets(): ProductDigitalAssetService

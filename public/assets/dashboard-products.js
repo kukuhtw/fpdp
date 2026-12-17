@@ -145,7 +145,7 @@
   });
 
   // ---- Digital assets (PDF / source code) ----
-  const kindLabels = { PDF: 'PDF', SOURCE_CODE: 'Source code' };
+  const kindLabels = { PDF: 'PDF', SOURCE_CODE: 'Source code', DOCX: 'DOCX (sumber privat)', PDF_FREE: 'PDF gratis' };
   const showDigitalAssetStatus = (text, error = false) => { digitalAssetStatus.textContent = text; digitalAssetStatus.className = `status ${error ? 'error' : 'success'}`; };
   const renderDigitalAssetsList = (assets) => {
     digitalAssetsList.replaceChildren();
@@ -196,10 +196,15 @@
       digitalAssetProgress.classList.add('hidden');
     }
   };
-  [digitalPdfInput, digitalSourceInput].forEach((input, index) => {
-    const button = index === 0 ? digitalPdfUploadButton : digitalSourceUploadButton;
+  const digitalDocxInput = document.querySelector('#digital-docx-input');
+  const digitalDocxUploadButton = document.querySelector('#digital-docx-upload-button');
+  const digitalFreePdfInput = document.querySelector('#digital-free-pdf-input');
+  const digitalFreePdfUploadButton = document.querySelector('#digital-free-pdf-upload-button');
+  [[digitalPdfInput, digitalPdfUploadButton], [digitalSourceInput, digitalSourceUploadButton], [digitalDocxInput, digitalDocxUploadButton], [digitalFreePdfInput, digitalFreePdfUploadButton]].forEach(([input, button]) => {
     input.addEventListener('change', () => { button.disabled = input.files.length === 0; });
   });
+  digitalDocxUploadButton.addEventListener('click', () => uploadDigitalAsset('DOCX', digitalDocxInput, digitalDocxUploadButton));
+  digitalFreePdfUploadButton.addEventListener('click', () => uploadDigitalAsset('PDF_FREE', digitalFreePdfInput, digitalFreePdfUploadButton));
   digitalPdfUploadButton.addEventListener('click', () => uploadDigitalAsset('PDF', digitalPdfInput, digitalPdfUploadButton));
   digitalSourceUploadButton.addEventListener('click', () => uploadDigitalAsset('SOURCE_CODE', digitalSourceInput, digitalSourceUploadButton));
 

@@ -94,6 +94,9 @@ use App\Services\Marketplace\FederatedOrderService;
 use App\Services\Marketplace\FederatedPurchaseService;
 use App\Services\Marketplace\MarketplaceService;
 use App\Services\Marketplace\ProductDigitalAssetService;
+use App\Services\Marketplace\PurchasedDocumentService;
+use App\Services\Document\DocxFooterStamper;
+use App\Services\Document\DocxToPdfConverter;
 use App\Services\Rag\RagService;
 use App\Services\Security\AuditService;
 use App\Services\Security\RateLimiter;
@@ -259,6 +262,7 @@ $buildMarketplaceService = static function () use ($buildPaymentService): Market
         new OrderItemRepository($connection),
         $buildPaymentService(),
         new NodeRepository($connection),
+        new ProductDigitalAssetRepository($connection),
     );
 };
 
@@ -423,6 +427,13 @@ $buildMarketplaceController = static function () use ($buildAuthService, $buildA
             $productAssetStorageDirectory,
         ),
         $buildFederationService(),
+        new PurchasedDocumentService(
+            $connection,
+            new ProductDigitalAssetService(new ProductRepository($connection), new ProductDigitalAssetRepository($connection), $productAssetStorageDirectory),
+            new DocxFooterStamper(),
+            new DocxToPdfConverter(),
+            dirname(__DIR__) . '/storage/purchases',
+        ),
     );
 };
 // Node-to-node orders (FEDERATION-CONCEPT §11b): seller side (signed
@@ -1081,6 +1092,10 @@ $router->get('/api/v1/profiles/{handle}/products', function (Request $request, a
 
 $router->get('/api/v1/products/{productId}/download', function (Request $request, array $params) use ($buildMarketplaceController): Response {
     return $buildMarketplaceController()->getDigitalDownload($request, $params);
+});
+
+$router->get('/api/v1/products/{productId}/free-pdf', function (Request $request, array $params) use ($buildMarketplaceController): Response {
+    return $buildMarketplaceController()->downloadFreePdf($request, $params);
 });
 
 $router->get('/api/v1/me/products/{productId}/digital-assets', function (Request $request, array $params) use ($buildMarketplaceController): Response {

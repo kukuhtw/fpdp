@@ -9,6 +9,7 @@ use App\Core\Exceptions\ForbiddenException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Uuid;
+use App\Services\Document\DocxFooterStamper;
 use App\Repositories\ProductDigitalAssetRepository;
 use App\Repositories\ProductRepository;
 use RuntimeException;
@@ -23,12 +24,22 @@ use RuntimeException;
  */
 final class ProductDigitalAssetService
 {
-    private const ALLOWED_KINDS = ['PDF', 'SOURCE_CODE'];
+    /**
+     * PDF: a ready-made paid PDF. SOURCE_CODE: a zip. DOCX: the private
+     * source of a paid book; buyers only ever receive a watermarked PDF
+     * converted from it, never the DOCX. PDF_FREE: the free version, public.
+     */
+    private const ALLOWED_KINDS = ['PDF', 'SOURCE_CODE', 'DOCX', 'PDF_FREE'];
+    public const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
     /** @var array<string, array<string, string>> kind => allowed mime => extension */
     private const ALLOWED_TYPES = [
         'PDF' => ['application/pdf' => 'pdf'],
         'SOURCE_CODE' => ['application/zip' => 'zip', 'application/x-zip-compressed' => 'zip'],
+        'PDF_FREE' => ['application/pdf' => 'pdf'],
+        // finfo reports a DOCX as zip/octet-stream on some libmagic builds;
+        // the real check is DocxFooterStamper::isDocx() below.
+        'DOCX' => [self::DOCX_MIME => 'docx', 'application/zip' => 'docx', 'application/octet-stream' => 'docx'],
     ];
 
     public function __construct(
@@ -77,6 +88,13 @@ final class ProductDigitalAssetService
             throw new ValidationException([['field' => 'content_base64', 'reason' => 'unsupported_file_type']]);
         }
 
+        if ($kind === 'DOCX') {
+            if (!DocxFooterStamper::isDocx($decoded)) {
+                throw new ValidationException([['field' => 'content_base64', 'reason' => 'unsupported_file_type']]);
+            }
+            $detectedType = self::DOCX_MIME;
+        }
+
         $originalFilename = isset($input['filename']) ? mb_substr((string) $input['filename'], 0, 255) : null;
 
         $previous = $this->assets->findByProductAndKind((int) $product['id'], $kind);
@@ -118,6 +136,10 @@ final class ProductDigitalAssetService
      */
     public function readForDownload(int $productId, string $kind): array
     {
+        // The DOCX source is never downloadable, by any route or token.
+        if (strtoupper($kind) === 'DOCX') {
+            throw new NotFoundException('This product has no docx file.');
+        }
         $asset = $this->assets->findByProductAndKind($productId, strtoupper($kind));
         if ($asset === null) {
             throw new NotFoundException('This product has no ' . strtolower($kind) . ' file.');
@@ -136,6 +158,60 @@ final class ProductDigitalAssetService
             'content_type' => (string) $asset['content_type'],
             'filename' => ($asset['original_filename'] ?? $asset['storage_key']) . ($asset['original_filename'] ? '' : ''),
         ] + ['filename' => (string) ($asset['original_filename'] ?: ('download.' . $extension))];
+    }
+
+    public function hasKind(int $productId, string $kind): bool
+    {
+        return $this->assets->findByProductAndKind($productId, strtoupper($kind)) !== null;
+    }
+
+    /**
+     * A DOCX-sourced book is sold only together with its free PDF.
+     */
+    public function isSellable(int $productId): bool
+    {
+        return !$this->hasKind($productId, 'DOCX') || $this->hasKind($productId, 'PDF_FREE');
+    }
+
+    /**
+     * Internal use by PurchasedDocumentService only.
+     *
+     * @return array{content: string, storage_key: string}
+     */
+    public function sourceDocx(int $productId): array
+    {
+        $asset = $this->assets->findByProductAndKind($productId, 'DOCX');
+        if ($asset === null) {
+            throw new NotFoundException('This product has no docx source.');
+        }
+        $content = @file_get_contents(rtrim($this->storageDirectory, '/') . '/' . $asset['storage_key']);
+        if ($content === false) {
+            throw new RuntimeException('Unable to read the stored DOCX source.');
+        }
+
+        return ['content' => $content, 'storage_key' => (string) $asset['storage_key']];
+    }
+
+    /**
+     * What a buyer may download. The DOCX and the free PDF are never listed;
+     * when a DOCX source exists the "PDF" entry is the personalised,
+     * watermarked copy (flagged `personalized`, so no signed link is offered).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listForBuyer(int $productId, string $title): array
+    {
+        $rows = array_values(array_filter(
+            $this->listForProduct($productId),
+            static fn (array $row): bool => !in_array($row['kind'], ['DOCX', 'PDF_FREE'], true),
+        ));
+        if (!$this->hasKind($productId, 'DOCX')) {
+            return $rows;
+        }
+        $rows = array_values(array_filter($rows, static fn (array $row): bool => $row['kind'] !== 'PDF'));
+        $rows[] = ['kind' => 'PDF', 'original_filename' => $title . '.pdf', 'content_type' => 'application/pdf', 'size_bytes' => 0, 'personalized' => true];
+
+        return $rows;
     }
 
     /**

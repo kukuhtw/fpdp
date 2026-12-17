@@ -11,36 +11,32 @@ use Closure;
 use RuntimeException;
 
 /**
- * Paywuz Merchant API v1 adapter.
- *
- * Contract per the Paywuz Merchant API v1 reference (paywuz.id docs):
+ * Paywuz Merchant API v2 adapter (https://api.paywuz.id/v2).
  *
  * - Auth: `Authorization: Bearer <api key>`; the key prefix picks the
  *   environment (`pk_sand_` sandbox, `pk_live_` production), same base URL.
- * - Envelope: success {"data": {...}}, error {"error": code, "message": text}.
- * - createPayment: POST {base}/transactions with {orderId, amount,
- *   paymentMethod, expiryMinutes, redirectUrl, feeByMerchant, metadata?}.
- *   A repeated orderId returns the existing transaction (HTTP 200).
- * - getPaymentStatus: GET {base}/transactions/{orderId}; status is pending |
- *   success | failed | cancelled (webhooks also report `settlement`, which is
- *   confirmed but not yet in the merchant balance, so it stays PENDING).
- * - cancelPayment: POST {base}/transactions/{orderId}/cancel, pending only.
- * - Every endpoint is keyed by orderId, so external_transaction_id is the
- *   orderId rather than Paywuz's own transaction UUID.
- * - Webhook signature: header `X-Paywuz-Signature: sha256=<hex>`, computed
- *   as HMAC-SHA256 of the raw request body using the API key as the secret.
- * - Webhook events: transaction.settlement, transaction.paid (status
- *   success, the one that means paid), transaction.failed,
- *   transaction.cancelled; payload {"event": ..., "data": {"orderId": ...}}.
- * - Idempotency: header `X-Paywuz-Delivery` identifies a delivery attempt;
- *   when absent, a hash of the raw body is used instead.
+ * - Envelope: success {"data": {...}}, error {"error": {code, message, field}}.
+ *   (v1's {"error": code, "message": text} is still read, for old transactions.)
+ * - createPayment: POST {base}/transactions/{all|va|qris|retail} with
+ *   {orderId, amount, customer{name,email,phone}, feePaidBy, expiresInMinutes,
+ *   redirectUrl, metadata?}. The default is /all: the buyer picks the method
+ *   on payment.url. A repeated orderId returns the existing transaction.
+ * - getPaymentStatus / cancelPayment: GET|POST {base}/transactions/{orderId}
+ *   [/cancel]; status is pending | settlement | success | failed | cancelled
+ *   (settlement stays PENDING: confirmed, but not yet in the merchant balance).
+ *   v2 also reads and cancels transactions created through v1.
+ * - external_transaction_id is the orderId, not Paywuz's own UUID.
+ * - Webhook (unchanged from v1): header `X-Paywuz-Signature: sha256=<hex>`,
+ *   HMAC-SHA256 of the raw body with the API key as secret; events
+ *   transaction.settlement / .paid / .failed / .cancelled; `X-Paywuz-Delivery`
+ *   identifies a delivery (a body hash is used when absent).
  *
  * Paywuz has no refund API; refundPayment() throws so the owner records a
  * refund made outside Paywuz as a manual refund instead.
  */
 final class PaywuzGateway implements PaymentGatewayInterface
 {
-    private const DEFAULT_BASE_URL = 'https://api.paywuz.id/v1';
+    private const DEFAULT_BASE_URL = 'https://api.paywuz.id/v2';
     private const DEFAULT_EXPIRY_MINUTES = 720;
     private const MAX_ORDER_ID_LENGTH = 64;
 
@@ -77,34 +73,54 @@ final class PaywuzGateway implements PaymentGatewayInterface
         }
 
         $amount = (int) round((float) ($paymentData['amount'] ?? 0));
-        $paymentMethod = (string) ($paymentData['payment_method'] ?? 'ALL');
+        $paymentMethod = strtoupper((string) ($paymentData['payment_method'] ?? 'ALL'));
         $expiryMinutes = (int) ($paymentData['expiry_minutes'] ?? self::DEFAULT_EXPIRY_MINUTES);
 
         $payload = [
             'orderId' => $orderId,
             'amount' => $amount,
-            'paymentMethod' => $paymentMethod,
-            'expiryMinutes' => $expiryMinutes,
-            'redirectUrl' => (string) ($paymentData['redirect_url'] ?? ''),
-            'feeByMerchant' => (bool) ($paymentData['fee_by_merchant'] ?? false),
+            'expiresInMinutes' => $expiryMinutes,
+            'feePaidBy' => !empty($paymentData['fee_by_merchant']) ? 'merchant' : 'customer',
         ];
-        if (isset($paymentData['metadata']) && is_array($paymentData['metadata'])) {
-            $payload['metadata'] = $paymentData['metadata'];
+        $redirectUrl = (string) ($paymentData['redirect_url'] ?? '');
+        if ($redirectUrl !== '') {
+            $payload['redirectUrl'] = $redirectUrl;
+        }
+        $metadata = isset($paymentData['metadata']) && is_array($paymentData['metadata']) ? $paymentData['metadata'] : [];
+        $customer = array_filter([
+            'name' => self::stringOrNull($metadata['buyer_name'] ?? null),
+            'email' => self::stringOrNull($paymentData['payer_email'] ?? ($metadata['buyer_email'] ?? null)),
+            'phone' => self::stringOrNull($metadata['buyer_phone'] ?? null),
+        ], static fn (?string $value): bool => $value !== null);
+        // A customer object needs a name; without one it is left out and the payment page asks.
+        if (isset($customer['name'])) {
+            $payload['customer'] = $customer;
+        }
+        if ($metadata !== []) {
+            $payload['metadata'] = $metadata;
         }
 
-        $response = ($this->httpRequester)('POST', $this->baseUrl() . '/transactions', [
+        [$path, $extra] = match (true) {
+            $paymentMethod === 'ALL' || $paymentMethod === '' => ['/transactions/all', []],
+            $paymentMethod === 'QRIS' => ['/transactions/qris', []],
+            $paymentMethod === 'VA' => ['/transactions/va', []],
+            in_array($paymentMethod, ['ALFAMART', 'INDOMARET'], true) => ['/transactions/retail', ['retailer' => $paymentMethod]],
+            default => ['/transactions/va', ['bank' => $paymentMethod]],
+        };
+
+        $response = ($this->httpRequester)('POST', $this->baseUrl() . $path, [
             'Authorization' => 'Bearer ' . $apiKey,
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
-        ], json_encode($payload));
+        ], json_encode($payload + $extra));
 
         $status = (int) ($response['status'] ?? 0);
         $decoded = json_decode((string) ($response['body'] ?? ''), true);
         if ($status < 200 || $status >= 300 || !is_array($decoded)) {
-            $message = is_array($decoded) ? ($decoded['message'] ?? null) : null;
-            throw new RuntimeException('Paywuz create-transaction failed: ' . ($message ?? "HTTP {$status}"));
+            throw new RuntimeException('Paywuz create-transaction failed: ' . (self::errorMessage($decoded) ?? "HTTP {$status}"));
         }
         $data = is_array($decoded['data'] ?? null) ? $decoded['data'] : $decoded;
+        $paymentUrl = (string) ($data['payment']['url'] ?? $data['paymentUrl'] ?? '');
 
         return [
             'gateway' => 'PAYWUZ',
@@ -114,7 +130,7 @@ final class PaywuzGateway implements PaymentGatewayInterface
             'order_id' => $orderId,
             'amount' => (float) $amount,
             'currency' => 'IDR',
-            'payment_url' => (string) ($data['paymentUrl'] ?? ''),
+            'payment_url' => $paymentUrl,
             'payment_method' => $paymentMethod,
             'expired_at' => isset($data['expiresAt']) ? (string) $data['expiresAt'] : gmdate('c', time() + $expiryMinutes * 60),
         ];
@@ -203,11 +219,32 @@ final class PaywuzGateway implements PaymentGatewayInterface
         $status = (int) ($response['status'] ?? 0);
         $decoded = json_decode((string) ($response['body'] ?? ''), true);
         if ($status < 200 || $status >= 300 || !is_array($decoded)) {
-            $message = is_array($decoded) ? ($decoded['message'] ?? $decoded['error'] ?? null) : null;
-            throw new RuntimeException("Paywuz {$operation} failed: " . ($message ?? "HTTP {$status}"));
+            throw new RuntimeException("Paywuz {$operation} failed: " . (self::errorMessage($decoded) ?? "HTTP {$status}"));
         }
 
         return is_array($decoded['data'] ?? null) ? $decoded['data'] : [];
+    }
+
+    private static function stringOrNull(mixed $value): ?string
+    {
+        $text = trim((string) $value);
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * v2 errors are {"error": {"message": ...}}; v1 errors {"error": code, "message": ...}.
+     */
+    private static function errorMessage(mixed $decoded): ?string
+    {
+        if (!is_array($decoded)) {
+            return null;
+        }
+        if (is_array($decoded['error'] ?? null) && isset($decoded['error']['message'])) {
+            return (string) $decoded['error']['message'];
+        }
+
+        return isset($decoded['message']) ? (string) $decoded['message'] : (is_string($decoded['error'] ?? null) ? $decoded['error'] : null);
     }
 
     private static function mapStatus(string $status): string
@@ -233,6 +270,9 @@ final class PaywuzGateway implements PaymentGatewayInterface
 
     private function baseUrl(): string
     {
-        return rtrim((string) ($this->configuration['api_url'] ?? Config::get('PAYWUZ_API_URL', self::DEFAULT_BASE_URL)), '/');
+        $url = rtrim((string) ($this->configuration['api_url'] ?? Config::get('PAYWUZ_API_URL', self::DEFAULT_BASE_URL)), '/');
+
+        // A URL saved when this adapter spoke v1 keeps working: it is moved to v2.
+        return preg_replace('#/v1$#', '/v2', $url) ?? $url;
     }
 }

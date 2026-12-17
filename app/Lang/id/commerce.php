@@ -37,6 +37,7 @@ return [
     'js.checkout.redirecting' => 'Mengalihkan ke halaman pembayaran…',
     'js.checkout.fill_name_phone' => 'Isi nama dan nomor telepon terlebih dahulu.',
     'js.checkout.download_pdf' => 'Download PDF',
+    'js.checkout.download_free_pdf' => 'Unduh PDF versi gratis',
     'js.checkout.download_source' => 'Download source code',
     'js.checkout.download_kind' => 'Download :kind',
 

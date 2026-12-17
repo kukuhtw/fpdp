@@ -32,6 +32,7 @@ final class MarketplaceService
         private readonly OrderItemRepository $orderItems,
         private readonly ?PaymentService $payments = null,
         private readonly ?NodeRepository $nodes = null,
+        private readonly ?\App\Repositories\ProductDigitalAssetRepository $digitalAssets = null,
     ) {
     }
 
@@ -322,6 +323,12 @@ public function listProducts(int $nodeId, array $query = []): array
             if ((string) ($product['status'] ?? 'ACTIVE') !== 'ACTIVE') { $errors[] = ['field' => "items.{$i}.product_id", 'reason' => 'not_available']; continue; }
             // A visitor can only buy what the shop shows; the owner may still record a sale of a private product by hand.
             if (($visitorId !== null || $remoteBuyer) && (string) ($product['visibility'] ?? 'PUBLIC') === 'PRIVATE') { $errors[] = ['field' => "items.{$i}.product_id", 'reason' => 'not_found']; continue; }
+            // A book whose source is a DOCX is only sold together with its free PDF.
+            if ($this->digitalAssets !== null && $this->digitalAssets->findByProductAndKind((int) $product['id'], 'DOCX') !== null
+                && $this->digitalAssets->findByProductAndKind((int) $product['id'], 'PDF_FREE') === null) {
+                $errors[] = ['field' => "items.{$i}.product_id", 'reason' => 'free_pdf_required'];
+                continue;
+            }
             $currencies[(string) ($product['currency'] ?? 'IDR')] = true;
             if ((string) ($product['product_type'] ?? 'PHYSICAL') === 'PHYSICAL') { $hasPhysicalItem = true; }
             $unitPrice = $product['price'];

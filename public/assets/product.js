@@ -106,6 +106,13 @@
       desc.textContent = product.description;
       details.append(desc);
     }
+    if (product.has_free_pdf) {
+      const free = document.createElement('a');
+      free.className = 'button secondary';
+      free.href = `/api/v1/products/${encodeURIComponent(productId)}/free-pdf`;
+      free.textContent = t('checkout.download_free_pdf', {}, 'Unduh PDF versi gratis');
+      details.append(free);
+    }
   };
 
   const updateAuthUi = async () => {

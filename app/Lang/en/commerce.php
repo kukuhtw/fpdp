@@ -37,6 +37,7 @@ return [
     'js.checkout.redirecting' => 'Redirecting to the payment page…',
     'js.checkout.fill_name_phone' => 'Please enter your name and phone number first.',
     'js.checkout.download_pdf' => 'Download PDF',
+    'js.checkout.download_free_pdf' => 'Download free PDF version',
     'js.checkout.download_source' => 'Download source code',
     'js.checkout.download_kind' => 'Download :kind',
 

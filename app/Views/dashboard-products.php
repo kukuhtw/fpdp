@@ -43,7 +43,16 @@
         <div id="digital-assets-field" class="hidden">
           <p class="muted" id="digital-assets-hint">Simpan produk terlebih dahulu untuk bisa upload file PDF / source code.</p>
           <div id="digital-assets-uploaders" class="hidden stack">
-            <label>Upload PDF<div class="field-row">
+            <p class="muted">Buku berbayar: unggah sumber <strong>DOCX</strong> (privat, tidak pernah bisa diunduh) dan <strong>PDF versi gratis</strong> (wajib, publik). Saat ada pembelian, DOCX otomatis dikonversi ke PDF dengan footer "Buku ini dibeli oleh [email pembeli]".</p>
+            <label>Upload sumber DOCX (berbayar)<div class="field-row">
+              <input id="digital-docx-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-max-bytes="<?= (int) ($productAssetMaxFileSizeBytes ?? 20971520) ?>">
+              <button id="digital-docx-upload-button" class="secondary" type="button" disabled>Upload DOCX</button>
+            </div></label>
+            <label>Upload PDF versi gratis (wajib bila ada DOCX)<div class="field-row">
+              <input id="digital-free-pdf-input" type="file" accept="application/pdf" data-max-bytes="<?= (int) ($productAssetMaxFileSizeBytes ?? 20971520) ?>">
+              <button id="digital-free-pdf-upload-button" class="secondary" type="button" disabled>Upload PDF gratis</button>
+            </div></label>
+            <label>Upload PDF class="field-row">
               <input id="digital-pdf-input" type="file" accept="application/pdf" data-max-bytes="<?= (int) ($productAssetMaxFileSizeBytes ?? 20971520) ?>">
               <button id="digital-pdf-upload-button" class="secondary" type="button" disabled>Upload PDF</button>
             </div></label>

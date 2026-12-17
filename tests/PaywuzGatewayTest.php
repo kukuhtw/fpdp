@@ -26,7 +26,7 @@ $fakeHttp = function (string $method, string $url, array $headers, ?string $body
 
     return [
         'status' => 201,
-        'body' => json_encode(['data' => ['paymentUrl' => 'https://checkout.paywuz.id/abc123', 'transactionId' => 'TRX-1']]),
+        'body' => json_encode(['data' => ['payment' => ['url' => 'https://checkout.paywuz.id/abc123'], 'id' => 'TRX-1']]),
     ];
 };
 
@@ -35,16 +35,18 @@ $result = $gateway->createPayment([
     'order_id' => 'ORD-TEST-1',
     'amount' => 50000,
     'redirect_url' => 'https://example.test/return',
-    'metadata' => ['purpose' => 'marketplace_order', 'order_public_id' => 'order-1', 'visitor_id' => 2],
+    'payer_email' => 'budi@example.test',
+    'metadata' => ['purpose' => 'marketplace_order', 'order_public_id' => 'order-1', 'visitor_id' => 2, 'buyer_name' => 'Budi'],
 ]);
 
 paywuz_assert($capturedRequest['method'] === 'POST', 'createPayment should POST');
-paywuz_assert($capturedRequest['url'] === 'https://api.paywuz.id/v1/transactions', 'createPayment should hit /transactions on the default base URL');
+paywuz_assert($capturedRequest['url'] === 'https://api.paywuz.id/v2/transactions/all', 'createPayment should hit /v2/transactions/all by default');
 paywuz_assert($capturedRequest['headers']['Authorization'] === 'Bearer test-secret-key', 'createPayment should send a Bearer token built from PAYWUZ_API_KEY');
 $sentPayload = json_decode((string) $capturedRequest['body'], true);
 paywuz_assert($sentPayload['orderId'] === 'ORD-TEST-1', 'Sent payload should carry the order id');
 paywuz_assert($sentPayload['amount'] === 50000, 'Sent payload should carry the integer amount');
-paywuz_assert($sentPayload['paymentMethod'] === 'ALL', 'Sent payload should default paymentMethod to ALL');
+paywuz_assert($sentPayload['customer']['email'] === 'budi@example.test' && $sentPayload['customer']['name'] === 'Budi', 'Sent payload should carry the buyer as a customer object');
+paywuz_assert($sentPayload['feePaidBy'] === 'customer', 'Sent payload should default feePaidBy to customer');
 paywuz_assert($sentPayload['metadata']['purpose'] === 'marketplace_order', 'Sent payload should carry metadata through');
 
 paywuz_assert($result['gateway'] === 'PAYWUZ', 'Result should report gateway PAYWUZ');
@@ -119,15 +121,15 @@ $statusHttp = function (string $method, string $url, array $headers, ?string $bo
 $statusGateway = new PaywuzGateway(['http_requester' => $statusHttp]);
 
 $statusResult = $statusGateway->getPaymentStatus('ORD-TEST-1');
-paywuz_assert($statusRequests[0]['method'] === 'GET' && $statusRequests[0]['url'] === 'https://api.paywuz.id/v1/transactions/ORD-TEST-1', 'getPaymentStatus should GET /transactions/{orderId}');
+paywuz_assert($statusRequests[0]['method'] === 'GET' && $statusRequests[0]['url'] === 'https://api.paywuz.id/v2/transactions/ORD-TEST-1', 'getPaymentStatus should GET /transactions/{orderId}');
 paywuz_assert($statusRequests[0]['headers']['Authorization'] === 'Bearer test-secret-key', 'getPaymentStatus should authenticate with the API key');
 paywuz_assert($statusResult['status'] === 'PAID' && $statusResult['amount'] === 50000.0, 'Paywuz status "success" should map to PAID with the amount');
 
 $cancelResult = $statusGateway->cancelPayment('ORD-TEST-1');
-paywuz_assert($statusRequests[1]['method'] === 'POST' && $statusRequests[1]['url'] === 'https://api.paywuz.id/v1/transactions/ORD-TEST-1/cancel', 'cancelPayment should POST /transactions/{orderId}/cancel');
+paywuz_assert($statusRequests[1]['method'] === 'POST' && $statusRequests[1]['url'] === 'https://api.paywuz.id/v2/transactions/ORD-TEST-1/cancel', 'cancelPayment should POST /transactions/{orderId}/cancel');
 paywuz_assert($cancelResult['status'] === 'CANCELLED', 'A cancelled response should map to CANCELLED');
 
-$notPendingHttp = fn (string $m, string $u, array $h, ?string $b): array => ['status' => 400, 'body' => json_encode(['error' => 'invalid_request', 'message' => 'Transaction is not pending'])];
+$notPendingHttp = fn (string $m, string $u, array $h, ?string $b): array => ['status' => 400, 'body' => json_encode(['error' => ['code' => 'not_cancellable', 'message' => 'Transaction is not pending']])];
 $cancelRejected = false;
 try {
     (new PaywuzGateway(['http_requester' => $notPendingHttp]))->cancelPayment('ORD-TEST-1');
