@@ -290,12 +290,12 @@ public function listProducts(int $nodeId, array $query = []): array
      * never credentials.
      *
      * @param array<string, mixed> $product
-     * @return array{purchasable: bool, gateway: string|null, reason: string|null}
+     * @return array{purchasable: bool, gateway: string|null, gateway_code: string|null, reason: string|null}
      */
     public function checkoutInfo(array $product): array
     {
         $labels = ['PAYWUZ' => 'Paywuz', 'MIDTRANS' => 'Midtrans', 'PAYPAL' => 'PayPal', 'DUMMY' => 'Demo', 'IPAYMU' => 'iPaymu', 'MANUAL-TRANSFER' => 'Transfer manual'];
-        $code = strtoupper((string) ($this->getNodes()->getActiveGateway((int) $product['node_id']) ?? ''));
+        $code = strtoupper(str_replace('_', '-', (string) ($this->getNodes()->getActiveGateway((int) $product['node_id']) ?? '')));
         $gateway = $code !== '' ? ($labels[$code] ?? ucfirst(strtolower($code))) : null;
         $free = (float) ($product['price'] ?? 0) <= 0.0;
 
@@ -307,7 +307,7 @@ public function listProducts(int $nodeId, array $query = []): array
             $reason = 'no_gateway';
         }
 
-        return ['purchasable' => $reason === null, 'gateway' => $free ? null : $gateway, 'reason' => $reason];
+        return ['purchasable' => $reason === null, 'gateway' => $free ? null : $gateway, 'gateway_code' => $free ? null : ($code !== '' ? $code : null), 'reason' => $reason];
     }
 
     /**

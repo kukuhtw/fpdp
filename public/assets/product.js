@@ -104,6 +104,32 @@
     return wrap;
   };
 
+  const howToBuy = () => {
+    if (!product || !product.checkout) return null;
+    const checkout = product.checkout;
+    const box = document.createElement('div');
+    box.className = 'muted';
+    const heading = document.createElement('strong');
+    heading.textContent = t('product.how_title', {}, 'Cara membeli');
+    const list = document.createElement('ol');
+    const free = !Number(product.price);
+    const manual = checkout.gateway_code === 'MANUAL-TRANSFER';
+    const pay = free
+      ? null
+      : manual
+        ? t('product.how_pay_manual', {}, 'Transfer sesuai instruksi yang tampil, lalu klik "Cek status pembayaran". Pemilik toko akan mengonfirmasi pembayaran Anda.')
+        : t('product.how_pay_gateway', { gateway: checkout.gateway || '' }, `Anda diarahkan ke halaman pembayaran ${checkout.gateway || ''}. Pilih metode bayar yang tersedia dan selesaikan pembayaran.`);
+    const steps = [
+      t('product.how_login', {}, 'Masuk dengan akun Google.'),
+      t('product.how_click', {}, 'Klik tombol "Beli".'),
+      pay,
+      product.product_type === 'DIGITAL' ? t('product.how_download', {}, 'Setelah pembayaran terkonfirmasi, buka kembali halaman ini: tombol Download PDF akan muncul.') : null,
+    ].filter(Boolean);
+    steps.forEach((text) => { const li = document.createElement('li'); li.textContent = text; list.append(li); });
+    box.append(heading, list);
+    return box;
+  };
+
   const renderDetails = () => {
     details.innerHTML = '';
     const photoUrl = product.media && product.media[0] && product.media[0].url;
@@ -121,6 +147,8 @@
     details.append(title, price);
     const info = checkoutBadge(product.checkout);
     if (info) details.append(info);
+    const how = howToBuy();
+    if (how) details.append(how);
     if (product.description) {
       const desc = document.createElement('p');
       desc.textContent = product.description;
