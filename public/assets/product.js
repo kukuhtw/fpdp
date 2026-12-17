@@ -175,7 +175,9 @@
       recipientPhoneField.classList.add('hidden');
       shippingAddressField.classList.add('hidden');
       orderNotesField.classList.add('hidden');
-      buyButton.classList.add('hidden');
+      // Always offer the buy button: pressing it while signed out sends the visitor to Google login first.
+      buyButton.classList.remove('hidden');
+      buyButton.disabled = product.checkout ? !product.checkout.purchasable : false;
       downloadButton.classList.add('hidden');
       return;
     }
@@ -258,6 +260,10 @@
   };
 
   buyButton.addEventListener('click', async () => {
+    if (!sessionStorage.getItem(tokenKey)) {
+      location.href = googleLogin.href;
+      return;
+    }
     const quantity = Math.max(1, parseInt(quantityInput.value, 10) || 1);
     const notes = orderNotesInput.value.trim();
     let shippingAddress = '';
