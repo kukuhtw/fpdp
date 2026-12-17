@@ -111,7 +111,7 @@ final class View
             return $cached;
         }
 
-        $tag = '<link rel="stylesheet" href="/assets/app.css">';
+        $tag = '<link rel="stylesheet" href="' . self::assetUrl('app.css') . '">';
 
         try {
             $connection = Database::connection();
