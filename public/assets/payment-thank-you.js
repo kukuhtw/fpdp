@@ -83,15 +83,20 @@
     for (const item of order.items || []) {
       const snapshot = JSON.parse(item.product_snapshot || '{}');
       if (!snapshot.public_id) continue;
+      let isDigital = false;
+      let offered = 0;
       try {
         const product = (await api(`/api/v1/products/${encodeURIComponent(snapshot.public_id)}`)).data;
         if (product.product_type !== 'DIGITAL') continue;
+        isDigital = true;
         const download = await api(`/api/v1/products/${encodeURIComponent(snapshot.public_id)}/download`);
         if (download.data.digital_asset_url) {
           addAction(t('thankyou.download_item', { title: snapshot.title }, `Download: ${snapshot.title}`), download.data.digital_asset_url);
+          offered += 1;
         }
         (download.data.digital_assets || []).forEach((asset) => {
           const label = `${kindLabels[asset.kind] || asset.kind}: ${snapshot.title}`;
+          offered += 1;
           if (asset.download_url) {
             // Signed link: a native download, which also works on phones and in-app browsers.
             addAction(label, asset.download_url);
@@ -103,8 +108,20 @@
             () => downloadBlob(`/api/v1/products/${encodeURIComponent(snapshot.public_id)}/digital-assets/${encodeURIComponent(asset.kind)}/download`, asset.original_filename),
           );
         });
-      } catch (_) {
-        // Not a digital product, or download not yet authorized — skip silently, physical items need no download button.
+      } catch (error) {
+        // A physical item needs no download; for a digital one say why nothing is offered.
+        if (isDigital) {
+          status.textContent = t('thankyou.download_failed', { reason: error.message }, `Link download belum bisa ditampilkan: ${error.message}. Buka halaman produk setelah login.`);
+          status.className = 'status error';
+        }
+      }
+      if (isDigital) {
+        if (offered === 0 && status.textContent === '') {
+          status.textContent = t('thankyou.no_files', {}, 'Pembayaran diterima, tetapi penjual belum mengunggah file untuk produk ini. Hubungi penjual.');
+          status.className = 'status error';
+        }
+        // Downloads always live on the product page too (signed-in buyers only).
+        addAction(t('thankyou.open_product', { title: snapshot.title }, `Buka halaman produk: ${snapshot.title}`), `/shop/${encodeURIComponent(snapshot.public_id)}`);
       }
     }
     addAction(t('thankyou.view_shop', {}, 'Lihat halaman toko'), `/@${encodeURIComponent(handle)}`);

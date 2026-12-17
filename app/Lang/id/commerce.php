@@ -63,6 +63,9 @@ return [
 
     'js.thankyou.product_fallback' => 'Produk',
     'js.thankyou.total' => 'Total: :amount',
+    'js.thankyou.download_failed' => 'Link download belum bisa ditampilkan: :reason. Buka halaman produk setelah login.',
+    'js.thankyou.no_files' => 'Pembayaran diterima, tetapi penjual belum mengunggah file untuk produk ini. Hubungi penjual.',
+    'js.thankyou.open_product' => 'Buka halaman produk: :title',
     'js.thankyou.download_item' => 'Download: :title',
     'js.thankyou.view_shop' => 'Lihat halaman toko',
     'js.thankyou.paid' => 'Pembayaran berhasil!',

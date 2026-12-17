@@ -63,6 +63,9 @@ return [
 
     'js.thankyou.product_fallback' => 'Product',
     'js.thankyou.total' => 'Total: :amount',
+    'js.thankyou.download_failed' => 'The download link could not be shown: :reason. Open the product page after signing in.',
+    'js.thankyou.no_files' => 'Payment received, but the seller has not uploaded a file for this product yet. Contact the seller.',
+    'js.thankyou.open_product' => 'Open product page: :title',
     'js.thankyou.download_item' => 'Download: :title',
     'js.thankyou.view_shop' => 'View shop page',
     'js.thankyou.paid' => 'Payment successful!',
