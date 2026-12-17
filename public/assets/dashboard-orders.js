@@ -49,6 +49,9 @@
       via.textContent = `Dipesan dari node lain: ${order.remote_actor_uri}`;
       parts.push(via);
     }
+    const ids = document.createElement('p');
+    ids.innerHTML = `<strong>ID pesanan:</strong> ${escapeHtml(order.public_id)}${order.payment_reference ? ` · <strong>ID transaksi:</strong> ${escapeHtml(order.payment_reference)}` : ''}`;
+    parts.push(ids);
     // Pemesan (buyer_name/buyer_email) always come from the authenticated
     // visitor's Google account, never a free-text field — see product.js.
     // Nomor telepon has no dedicated column; it's the "Telepon: ..." line

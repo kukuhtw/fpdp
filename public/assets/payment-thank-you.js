@@ -62,6 +62,12 @@
 
   const renderOrderDetails = async (order, handle) => {
     details.replaceChildren();
+    const idLine = document.createElement('p');
+    idLine.className = 'muted';
+    const orderRef = t('thankyou.order_id', { id: order.public_id }, `ID pesanan: ${order.public_id}`);
+    const txRef = order.payment_reference ? ` · ${t('thankyou.transaction_id', { id: order.payment_reference }, `ID transaksi: ${order.payment_reference}`)}` : '';
+    idLine.textContent = orderRef + txRef;
+    details.append(idLine);
     const list = document.createElement('ul');
     list.className = 'content-list';
     (order.items || []).forEach((item) => {

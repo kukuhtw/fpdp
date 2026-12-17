@@ -297,12 +297,16 @@
         location.href = payment.payment_url;
         return;
       }
+      const transactionId = payment?.order_id || payment?.payment_id;
+      const withId = (text) => (transactionId ? `${text}\n${t('checkout.transaction_id', { id: transactionId }, `ID transaksi: ${transactionId}`)}` : text);
       if (payment?.instructions) {
-        message(payment.instructions);
+        message(withId(payment.instructions));
+        status.style.whiteSpace = 'pre-line';
         showConfirmLink(order.public_id);
         return;
       }
-      message(t('product.order_pending', {}, 'Pesanan dibuat, menunggu konfirmasi pembayaran.'));
+      message(withId(t('product.order_pending', {}, 'Pesanan dibuat, menunggu konfirmasi pembayaran.')));
+      status.style.whiteSpace = 'pre-line';
       showConfirmLink(order.public_id);
     } catch (error) {
       message(error.message, true);
