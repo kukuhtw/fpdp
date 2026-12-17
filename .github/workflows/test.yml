@@ -44,7 +44,14 @@ jobs:
 
       - name: Run test suite
         run: |
+          # Run every test even when one fails, so a single broken test does not
+          # hide the rest; fail the job at the end listing what failed.
+          failed=()
           for test in tests/*Test.php; do
             echo "Running $test..."
-            php "$test"
+            php "$test" || failed+=("$test")
           done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::Failed tests: ${failed[*]}"
+            exit 1
+          fi
