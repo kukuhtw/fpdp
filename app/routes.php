@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AnalyticsController;
 use App\Controllers\ActivityPubController;
 use App\Controllers\AuthController;
+use App\Controllers\BackupController;
 use App\Controllers\ChatbotController;
 use App\Controllers\ContentPageController;
 use App\Controllers\HealthController;
@@ -34,6 +35,7 @@ use App\Core\Router;
 use App\Repositories\AnalyticsEventRepository;
 use App\Repositories\AuditEventRepository;
 use App\Repositories\AuthTokenRepository;
+use App\Repositories\DatabaseBackupRepository;
 use App\Repositories\ChatbotSettingsRepository;
 use App\Repositories\ChatMessageRepository;
 use App\Repositories\ChatSessionRepository;
@@ -68,6 +70,7 @@ use App\Repositories\VisitorWalletRepository;
 use App\Repositories\WallCommentRepository;
 use App\Services\Auth\AuthService;
 use App\Services\Auth\TwoFactorService;
+use App\Services\Backup\DatabaseBackupService;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Chatbot\ChatbotService;
 use App\Services\Chatbot\VisitorWalletService;
@@ -395,6 +398,14 @@ $buildDashboardController = static function () use ($buildAuthService, $buildFed
     );
 };
 
+$buildBackupController = static function () use ($buildAuthService, $buildAuditService, $buildRateLimiter): BackupController {
+    return new BackupController(
+        $buildAuthService(),
+        DatabaseBackupService::fromConfig(new DatabaseBackupRepository(Database::connection()), $buildAuditService()),
+        $buildRateLimiter(),
+    );
+};
+
 $buildAnalyticsController = static function () use ($buildAuthService, $buildProfileService, $buildAnalyticsService, $buildRateLimiter): AnalyticsController {
     return new AnalyticsController($buildAuthService(), $buildProfileService(), $buildAnalyticsService(), $buildRateLimiter(), new NodeRepository(Database::connection()));
 };
@@ -604,6 +615,10 @@ $router->get('/dashboard/payments', function (Request $request, array $params) u
 
 $router->get('/dashboard/themes', function (Request $request, array $params) use ($buildContentPageController): Response {
     return Response::html($buildContentPageController()->themeManager());
+});
+
+$router->get('/dashboard/backups', function (Request $request, array $params) use ($buildContentPageController): Response {
+    return Response::html($buildContentPageController()->backupsManager());
 });
 
 $router->get('/dashboard', function (Request $request, array $params) use ($buildContentPageController): Response {
@@ -872,6 +887,26 @@ $router->post('/api/v1/profiles/{handle}/wallet/topup', function (Request $reque
 
 $router->post('/api/v1/profiles/{handle}/chatbot/messages', function (Request $request, array $params) use ($buildChatbotController): Response {
     return $buildChatbotController()->ask($request, $params);
+});
+
+$router->get('/api/v1/me/backups', function (Request $request, array $params) use ($buildBackupController): Response {
+    return $buildBackupController()->index($request);
+});
+
+$router->post('/api/v1/me/backups', function (Request $request, array $params) use ($buildBackupController): Response {
+    return $buildBackupController()->create($request);
+});
+
+$router->get('/api/v1/me/backups/{backupId}/download', function (Request $request, array $params) use ($buildBackupController): Response {
+    return $buildBackupController()->download($request, $params);
+});
+
+$router->post('/api/v1/me/backups/{backupId}/verify', function (Request $request, array $params) use ($buildBackupController): Response {
+    return $buildBackupController()->verify($request, $params);
+});
+
+$router->delete('/api/v1/me/backups/{backupId}', function (Request $request, array $params) use ($buildBackupController): Response {
+    return $buildBackupController()->delete($request, $params);
 });
 
 $router->get('/api/v1/me/dashboard/analytics', function (Request $request, array $params) use ($buildAnalyticsController): Response {

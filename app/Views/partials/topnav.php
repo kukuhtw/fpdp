@@ -35,6 +35,7 @@ $languages = View::languageLinks();
     <a href="/dashboard/integrations" class="owner-nav hidden"><?= View::te('nav.integrations') ?></a>
     <a href="/dashboard/settings" class="owner-nav hidden"><?= View::te('nav.settings') ?></a>
     <a href="/dashboard/federation" class="owner-nav hidden"><?= View::te('nav.federation') ?></a>
+    <a href="/dashboard/backups" class="owner-nav hidden"><?= View::te('nav.backups') ?></a>
     <a href="/dashboard/themes" class="owner-nav hidden"><?= View::te('nav.themes') ?></a>
     <button id="logout-button" class="owner-nav hidden nav-logout" type="button"><?= View::te('nav.logout') ?></button>
     <?php if (count($languages) > 1): ?>

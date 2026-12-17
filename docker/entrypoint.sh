@@ -21,7 +21,8 @@ if [ "${APP_ENV:-production}" = "production" ]; then
     fi
 fi
 
-mkdir -p storage/media storage/products storage/logs storage/tmp
+mkdir -p storage/media storage/products storage/logs storage/tmp storage/backups
+chmod 750 storage/backups
 chown -R www-data:www-data storage
 
 if [ "${DB_CONNECTION:-mysql}" = "mysql" ]; then

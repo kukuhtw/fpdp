@@ -22,6 +22,7 @@ return [
     'nav.integrations' => 'Integrasi',
     'nav.settings' => 'Pengaturan',
     'nav.federation' => 'Federasi',
+    'nav.backups' => 'Backup DB',
     'nav.themes' => 'Template',
     'nav.logout' => 'Keluar',
     'nav.language' => 'Bahasa',

@@ -244,4 +244,9 @@ final class ContentPageController
     {
         return View::render('dashboard-payments', ['title' => 'Payments · Dashboard · FPDP']);
     }
+
+    public function backupsManager(): string
+    {
+        return View::render('dashboard-backups', ['title' => 'Backup database · Dashboard · FPDP']);
+    }
 }

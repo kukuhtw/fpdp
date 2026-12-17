@@ -19,3 +19,4 @@ tests
 *.sqlite
 *.db
 *.log
+storage/backups

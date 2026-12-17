@@ -13,6 +13,7 @@ final class Response
         public readonly int $status,
         public readonly array $headers,
         public readonly string $body,
+        public readonly ?string $filePath = null,
     ) {
     }
 
@@ -73,6 +74,24 @@ final class Response
     }
 
     /**
+     * A private file streamed from disk instead of loaded into memory (for
+     * large downloads such as database backups). Never cacheable, never
+     * sniffed.
+     */
+    public static function file(string $path, string $contentType, string $filename): self
+    {
+        $size = (int) filesize($path);
+
+        return new self(200, [
+            'Content-Type' => $contentType,
+            'Content-Disposition' => 'attachment; filename="' . (preg_replace('/[^\x20-\x7E]|["\\\\]/', '_', $filename) ?? 'download') . '"; filename*=UTF-8\'\'' . rawurlencode($filename),
+            'Content-Length' => (string) $size,
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ], '', $path);
+    }
+
+    /**
      * Publicly embeddable content (e.g. uploaded post media) served inline
      * rather than force-downloaded, with `nosniff` so the browser never
      * reinterprets it as a different content type than the one this
@@ -96,6 +115,15 @@ final class Response
 
         foreach ($this->headers as $name => $value) {
             header($name . ': ' . $value);
+        }
+
+        if ($this->filePath !== null) {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            readfile($this->filePath);
+
+            return;
         }
 
         echo $this->body;

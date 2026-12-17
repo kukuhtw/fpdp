@@ -22,6 +22,7 @@
 /storage/queue/
 /storage/cv/
 /storage/archive/
+/storage/backups/
 /storage/media/
 /storage/products/
 /storage/installed.lock
@@ -46,6 +47,7 @@
 *.sqlite3
 *.db
 *.sql.gz
+*.sql.gz.enc
 *.sql.zip
 *.dump
 *.bak

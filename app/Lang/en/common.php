@@ -22,6 +22,7 @@ return [
     'nav.integrations' => 'Integrations',
     'nav.settings' => 'Settings',
     'nav.federation' => 'Federation',
+    'nav.backups' => 'DB backups',
     'nav.themes' => 'Templates',
     'nav.logout' => 'Log out',
     'nav.language' => 'Language',
