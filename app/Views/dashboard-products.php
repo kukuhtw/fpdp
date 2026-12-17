@@ -44,7 +44,7 @@
           <p class="muted" id="digital-assets-hint">Simpan produk terlebih dahulu untuk bisa upload file PDF / source code.</p>
           <div id="digital-assets-uploaders" class="hidden stack">
             <p class="muted">Buku berbayar: unggah sumber <strong>DOCX</strong> (privat, tidak pernah bisa diunduh) dan <strong>PDF versi gratis</strong> (wajib, publik). Saat ada pembelian, DOCX otomatis dikonversi ke PDF dengan footer "Buku ini dibeli oleh [email pembeli]".</p>
-            <label>Upload sumber DOCX (berbayar)<div class="field-row">
+            <label>Upload sumber DOCX (berbayar)<small class="muted" style="display:block;font-weight:normal">Setiap ada pembelian, file DOCX ini otomatis dikonversi ke PDF dan pada footer setiap halaman ditambahkan watermark &ldquo;Buku ini dibeli oleh [email pembeli]&rdquo;. File DOCX tidak pernah bisa diunduh pembeli; mereka hanya menerima PDF berwatermark itu.</small><div class="field-row">
               <input id="digital-docx-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-max-bytes="<?= (int) ($productAssetMaxFileSizeBytes ?? 20971520) ?>">
               <button id="digital-docx-upload-button" class="secondary" type="button" disabled>Upload DOCX</button>
             </div></label>
