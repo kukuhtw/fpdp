@@ -181,10 +181,22 @@ if (isset($options['archive'])) {
         $tar->addFile("{$cvDir}/{$relative}", "files/{$relative}");
     }
     $tar->addFromString('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-    $tar->compress(Phar::GZ);
+    // Flush the tar to disk, then gzip it as a plain stream. PharData::compress()
+    // can leave the last entry (manifest.json) empty on some Linux builds.
+    $tar->stopBuffering();
     unset($tar);
-    @unlink("{$stem}.tar");
     $archivePath = "{$stem}.tar.gz";
+    $source = fopen("{$stem}.tar", 'rb');
+    $target = gzopen($archivePath, 'wb9');
+    if ($source === false || $target === false) {
+        $fail("Cannot write {$archivePath}");
+    }
+    while (!feof($source)) {
+        gzwrite($target, (string) fread($source, 1048576));
+    }
+    fclose($source);
+    gzclose($target);
+    @unlink("{$stem}.tar");
     @chmod($archivePath, 0600);
 
     $verifyArchive($archivePath);
