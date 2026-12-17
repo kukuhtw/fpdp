@@ -110,9 +110,17 @@ $verifyArchive = static function (string $path) use ($fail): array {
         $fail("Archive not found: {$path}");
     }
     $base = 'phar://' . str_replace('\\', '/', (string) realpath($path));
-    $manifest = json_decode((string) @file_get_contents("{$base}/manifest.json"), true);
+    $raw = @file_get_contents("{$base}/manifest.json");
+    $manifest = json_decode((string) $raw, true);
     if (!is_array($manifest) || ($manifest['format'] ?? null) !== 'fpdp-cv-archive/1') {
-        $fail("Not a CV archive, or it cannot be read: {$path}");
+        $reason = '';
+        try {
+            new PharData($path);
+        } catch (Throwable $e) {
+            $reason = ' (' . $e->getMessage() . ')';
+        }
+        $detail = $raw === false ? 'manifest.json unreadable' : 'manifest.json is not a CV manifest';
+        $fail("Not a CV archive, or it cannot be read: {$path} [{$detail}; size " . (int) @filesize($path) . "; zlib " . (extension_loaded('zlib') ? 'yes' : 'no') . "]{$reason}");
     }
     foreach ($manifest['tables'] as $base_ => $info) {
         $json = @file_get_contents("{$base}/{$base_}.json");
