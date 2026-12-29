@@ -112,3 +112,8 @@ details.profile-bio > summary::after{margin-left:4px;}
 /* Halaman toko: tepat 2 kolom (1 kolom hanya di layar sangat sempit). */
 #product-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media (max-width:480px){#product-grid{grid-template-columns:1fr;}}
+
+/* Deskripsi produk: teks polos, jadi baris baru dan spasi dari editor harus dipertahankan. */
+.product-description{white-space:pre-wrap;overflow-wrap:anywhere;}
+/* Di kartu daftar: maksimal 6 baris; flex:none agar kartu yang meregang tidak menampakkan baris ke-7. */
+.product-card .product-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;line-clamp:6;overflow:hidden;flex:none;}

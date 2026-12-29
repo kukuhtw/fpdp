@@ -62,6 +62,7 @@
     link.textContent = product.title;
     title.append(link);
     const desc = document.createElement('p');
+    desc.className = 'product-description';
     desc.textContent = product.description || typeLabel;
 
     const price = document.createElement('span');

@@ -160,6 +160,7 @@
     if (how) details.append(how);
     if (product.description) {
       const desc = document.createElement('p');
+      desc.className = 'product-description';
       desc.textContent = product.description;
       details.append(desc);
     }
