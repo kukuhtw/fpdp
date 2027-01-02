@@ -114,6 +114,15 @@ if ($third !== 429) {
     exit(1);
 }
 
+// The rejection says why, for which IP and for which browser, without markup or broken bytes.
+$blocked = $router->dispatch(new Request('POST', '/api/v1/auth/login', [], '{}', ['user-agent' => "TestBrowser/1.0 <b>\xFF"], '0.0.0.0'));
+$message = (string) (json_decode((string) $blocked->body, true)['error']['message'] ?? '');
+if ($blocked->status !== 429 || !str_contains($message, '0.0.0.0') || !str_contains($message, 'TestBrowser/1.0') || str_contains($message, '<') || preg_match('/:(max|window|retry|ip|agent)\b/', $message)) {
+    fwrite(STDERR, "The 429 message does not explain the block: {$message}\n");
+    exit(1);
+}
+fwrite(STDOUT, $message . "\n");
+
 Database::reset();
 unlink($envPath);
 unlink($dbPath);

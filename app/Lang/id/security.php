@@ -12,4 +12,6 @@ return [
     'js.mfa.cancelled' => 'Login dibatalkan.',
     'js.mfa.incorrect' => 'Kode tidak benar.',
     'js.mfa.network' => 'Tidak bisa menghubungi server. Coba lagi.',
+    'auth.auth_login_limited' => 'Terlalu banyak percobaan login: lebih dari :max kali dalam :window menit dari alamat IP yang sama (login yang berhasil juga dihitung). Coba lagi dalam :retry menit. Alamat IP: :ip. User agent: :agent',
+    'auth.auth_login_verify_limited' => 'Terlalu banyak percobaan kode verifikasi: lebih dari :max kali dalam :window menit dari alamat IP yang sama (percobaan yang berhasil juga dihitung). Coba lagi dalam :retry menit. Alamat IP: :ip. User agent: :agent',
 ];

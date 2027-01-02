@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Config;
+use App\Core\Exceptions\TooManyRequestsException;
+use App\Core\I18n;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\UnauthorizedException;
 use App\Core\Http\JsonEnvelope;
@@ -40,12 +42,7 @@ final class AuthController
 
     public function login(Request $request): Response
     {
-        $this->rateLimiter->hit(
-            'auth_login',
-            $request->ipAddress,
-            (int) Config::get('RATE_LIMIT_LOGIN_MAX', '5'),
-            (int) Config::get('RATE_LIMIT_LOGIN_WINDOW', '900'),
-        );
+        $this->limitLogin($request, 'auth_login', (int) Config::get('RATE_LIMIT_LOGIN_MAX', '5'));
 
         $result = $this->auth->login($request->json() ?? [], self::client($request));
         if (($result['mfa_required'] ?? false) === true) {
@@ -62,14 +59,36 @@ final class AuthController
      */
     public function verifyLogin(Request $request): Response
     {
-        $this->rateLimiter->hit(
-            'auth_login_verify',
-            $request->ipAddress,
-            (int) Config::get('RATE_LIMIT_LOGIN_MAX', '5') * 2,
-            (int) Config::get('RATE_LIMIT_LOGIN_WINDOW', '900'),
-        );
+        $this->limitLogin($request, 'auth_login_verify', (int) Config::get('RATE_LIMIT_LOGIN_MAX', '5') * 2);
 
         return JsonEnvelope::success(self::authPayload($this->auth->verifyLoginCode($request->json() ?? [], self::client($request))));
+    }
+
+    /**
+     * Login limit per IP. When it is exceeded the message says why, for which
+     * IP and browser, and when to retry. It only ever describes the caller's
+     * own request, never anyone else's.
+     */
+    private function limitLogin(Request $request, string $action, int $max): void
+    {
+        $window = (int) Config::get('RATE_LIMIT_LOGIN_WINDOW', '900');
+        try {
+            $this->rateLimiter->hit($action, $request->ipAddress, $max, $window);
+        } catch (TooManyRequestsException) {
+            // Windows are fixed slices of the clock (see RateLimiter), so the block ends with the current one.
+            $retryMinutes = (int) ceil(($window - time() % $window) / 60);
+            // Client-controlled text: valid UTF-8, no control characters or markup, bounded length.
+            $userAgent = mb_scrub((string) ($request->headers['user-agent'] ?? ''), 'UTF-8');
+            $userAgent = trim(mb_substr((string) preg_replace('/[\x00-\x1F\x7F<>]/', '', $userAgent), 0, 255));
+
+            throw new TooManyRequestsException(I18n::t('auth.' . $action . '_limited', [
+                'max' => $max,
+                'window' => (int) ceil($window / 60),
+                'retry' => $retryMinutes,
+                'ip' => $request->ipAddress,
+                'agent' => $userAgent !== '' ? $userAgent : '-',
+            ]));
+        }
     }
 
     /** GET /api/v1/me/2fa */

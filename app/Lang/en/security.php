@@ -12,4 +12,6 @@ return [
     'js.mfa.cancelled' => 'Sign-in cancelled.',
     'js.mfa.incorrect' => 'That code is not correct.',
     'js.mfa.network' => 'Could not reach the server. Try again.',
+    'auth.auth_login_limited' => 'Too many login attempts: more than :max in :window minutes from the same IP address (successful ones count too). Try again in :retry minute(s). IP address: :ip. User agent: :agent',
+    'auth.auth_login_verify_limited' => 'Too many verification code attempts: more than :max in :window minutes from the same IP address (successful ones count too). Try again in :retry minute(s). IP address: :ip. User agent: :agent',
 ];
