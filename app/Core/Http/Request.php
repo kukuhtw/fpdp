@@ -37,9 +37,41 @@ final class Request
             $query,
             $body === false ? null : $body,
             self::headersFromGlobals(),
-            (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'),
+            self::clientIp(
+                (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'),
+                (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''),
+            ),
             self::isSecureFromGlobals(),
         );
+    }
+
+    /**
+     * The visitor's address. Behind a reverse proxy on the same host or
+     * private network (Dokploy/Traefik, nginx) REMOTE_ADDR is the proxy, which
+     * would make every visitor share one rate limit, so the address the proxy
+     * reports in X-Forwarded-For is used instead.
+     *
+     * The header is ignored when the connection comes straight from a public
+     * address, and is read right to left up to the first public address:
+     * anything further left was sent by the client and can be forged.
+     */
+    public static function clientIp(string $remoteAddress, string $forwardedFor): string
+    {
+        $ip = $remoteAddress;
+        foreach (array_reverse(explode(',', $forwardedFor)) as $hop) {
+            $hop = trim($hop);
+            if (self::isPublicIp($ip) || filter_var($hop, FILTER_VALIDATE_IP) === false) {
+                break;
+            }
+            $ip = $hop;
+        }
+
+        return $ip;
+    }
+
+    private static function isPublicIp(string $ip): bool
+    {
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
     }
 
     /**
