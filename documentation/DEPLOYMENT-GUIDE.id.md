@@ -183,6 +183,21 @@ Script ini memeriksa PHP dan ekstensinya, batas upload, pembuatan RSA key untuk 
 sudo -u www-data php scripts/disable-2fa.php --email=owner@example.com
 ```
 
+**Terlalu banyak percobaan login?** Buka blokirnya sekarang juga tanpa menunggu selesai (bawaan: paling lama 15 menit). Batasnya sendiri tetap aktif:
+
+```bash
+sudo -u www-data php scripts/unblock-login.php
+```
+
+**Lupa password?** Password disimpan sebagai hash dan tidak bisa dibaca kembali. Tanpa `--email`, skrip menampilkan daftar akun; dengan `--email`, skrip menampilkan password acak baru dan mengeluarkan semua perangkat. Setelah itu, ganti dengan password Anda sendiri di Settings:
+
+```bash
+sudo -u www-data php scripts/reset-owner-password.php
+sudo -u www-data php scripts/reset-owner-password.php --email=owner@example.com
+```
+
+Di Dokploy, buka terminal container `app` dan jalankan perintah yang sama tanpa `sudo -u www-data`.
+
 ## 5. Deployment di shared hosting
 
 Langkah memakai istilah cPanel; Plesk dan panel lain punya layar yang setara.

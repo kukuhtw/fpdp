@@ -183,6 +183,21 @@ It checks PHP and its extensions, upload limits, RSA key generation for federati
 sudo -u www-data php scripts/disable-2fa.php --email=owner@example.com
 ```
 
+**Too many login attempts?** Lift the block right away instead of waiting for it to end (at most 15 minutes by default). The limit itself stays on:
+
+```bash
+sudo -u www-data php scripts/unblock-login.php
+```
+
+**Forgot the password?** Passwords are stored as hashes and cannot be read back. Run without `--email` to list the accounts; with `--email` it prints a new random password and signs every device out. Then choose your own password under Settings:
+
+```bash
+sudo -u www-data php scripts/reset-owner-password.php
+sudo -u www-data php scripts/reset-owner-password.php --email=owner@example.com
+```
+
+In Dokploy, open the `app` container's terminal and run the same commands without `sudo -u www-data`.
+
 ## 5. Shared hosting deployment
 
 Steps use cPanel terminology; Plesk and other panels have equivalent screens.
